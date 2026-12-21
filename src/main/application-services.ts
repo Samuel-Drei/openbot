@@ -688,6 +688,7 @@ const NOTIFICATION_PREFERENCE_FILE = "openbot-notification-preference-v1.json";
 const PUSH_NOTIFICATION_FILE = "openbot-push-notifications-v1.json";
 const BUSY_MESSAGE_MODE_PREFERENCE_FILE = "openbot-busy-message-mode-v1.json";
 const GEMINI_PROXY_PREFERENCE_FILE = "openbot-gemini-proxy-v1.json";
+const GEMINI_PROXY_ADMIN_KEY_FILE = "openbot-gemini-proxy-admin-v1.json";
 const AGENT_DEFAULTS_PREFERENCE_FILE = "openbot-agent-defaults-v1.json";
 const AGENT_MEMORY_LIMIT_PREFERENCE_FILE = "openbot-agent-memory-limit-v1.json";
 const MEMORY_REVIEW_PREFERENCE_FILE = "openbot-memory-review-v1.json";
@@ -2006,7 +2007,11 @@ export async function createApplicationServices({
   const busyMessageMode = new BusyMessageModePreferenceStore(
     join(app.getPath("userData"), BUSY_MESSAGE_MODE_PREFERENCE_FILE),
   );
-  const geminiProxy = new GeminiProxyLauncher(join(app.getPath("userData"), GEMINI_PROXY_PREFERENCE_FILE));
+  const geminiProxy = new GeminiProxyLauncher({
+    path: join(app.getPath("userData"), GEMINI_PROXY_PREFERENCE_FILE),
+    adminKeyPath: join(app.getPath("userData"), GEMINI_PROXY_ADMIN_KEY_FILE),
+    cipher: safeStorageCipher("error.app.secretStorageUnavailable"),
+  });
   const agentMemoryLimit = new AgentMemoryLimitPreferenceStore(
     join(app.getPath("userData"), AGENT_MEMORY_LIMIT_PREFERENCE_FILE),
   );

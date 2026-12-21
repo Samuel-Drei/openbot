@@ -602,6 +602,8 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
     settings: { ...DEFAULT_GEMINI_PROXY_SETTINGS },
     state: "off",
     startedByOpenBot: false,
+    hasAdminKey: false,
+    account: null,
   };
   let agentDefaults: AgentDefaults = { ...DEFAULT_AGENT_DEFAULTS };
   const emailSendersWithoutAsking = new Set<string>();
@@ -1631,6 +1633,16 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       geminiProxy = { ...geminiProxy, state: geminiProxy.settings.folder ? "stopped" : "off", startedByOpenBot: false };
       return clone(geminiProxy);
     },
+    setGeminiProxyAdminKey: async ({ adminKey }) => {
+      geminiProxy = { ...geminiProxy, hasAdminKey: adminKey !== null };
+      return clone(geminiProxy);
+    },
+    applyGeminiProxyCookies: async () => ({
+      status: clone(geminiProxy),
+      cookieCount: geminiProxy.hasAdminKey ? 1 : null,
+      sessionCookie: geminiProxy.hasAdminKey,
+      error: geminiProxy.hasAdminKey ? null : "noAdminKey",
+    }),
     getAppBehaviorPreference: async () => clone(appBehavior),
     setAppBehaviorPreference: async (change) => {
       appBehavior = { ...appBehavior, ...change };

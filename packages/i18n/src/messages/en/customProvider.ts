@@ -285,4 +285,23 @@ export const messages = defineMessages("customProvider", {
   "customProvider.geminiProxy.runsOutside": "Started outside OpenBot",
   "customProvider.geminiProxy.saveFailed": "Could not save the proxy settings.",
   "customProvider.geminiProxy.actionFailed": "Could not change the proxy.",
+  "customProvider.geminiProxy.adminKey": "Admin password",
+  "customProvider.geminiProxy.adminKeyHint":
+    "The proxy shows it the first time it starts and keeps it in its admin_credential file.",
+  "customProvider.geminiProxy.adminKeySaved": "Password saved",
+  "customProvider.geminiProxy.saveAdminKey": "Save password",
+  "customProvider.geminiProxy.removeAdminKey": "Remove",
+  "customProvider.geminiProxy.account.authenticated": "Google account connected",
+  "customProvider.geminiProxy.account.anonymous": "No Google account: paste new cookies",
+  "customProvider.geminiProxy.cookies": "Cookies",
+  "customProvider.geminiProxy.cookiesHint":
+    "Paste the JSON that your cookie extension exports on gemini.google.com. OpenBot sends it to the proxy and does not keep it.",
+  "customProvider.geminiProxy.reconnect": "Reconnect",
+  "customProvider.geminiProxy.reconnected": "The proxy reconnected.",
+  "customProvider.geminiProxy.noSessionCookie": "These cookies have no Google session cookie.",
+  "customProvider.geminiProxy.error.noAdminKey": "Save the proxy admin password first.",
+  "customProvider.geminiProxy.error.adminKeyRejected": "The proxy refused the admin password.",
+  "customProvider.geminiProxy.error.unreachable": "The proxy does not answer.",
+  "customProvider.geminiProxy.error.invalidCookies": "The proxy could not read these cookies.",
+  "customProvider.geminiProxy.error.reconnectFailed": "The proxy saved the cookies but could not sign in.",
 });

@@ -288,4 +288,23 @@ export const messages = {
   "customProvider.geminiProxy.runsOutside": "Iniciado fora do OpenBot",
   "customProvider.geminiProxy.saveFailed": "Não foi possível salvar as configurações do proxy.",
   "customProvider.geminiProxy.actionFailed": "Não foi possível mudar o proxy.",
+  "customProvider.geminiProxy.adminKey": "Senha do painel admin",
+  "customProvider.geminiProxy.adminKeyHint":
+    "O proxy mostra a senha na primeira vez que liga e guarda no arquivo admin_credential.",
+  "customProvider.geminiProxy.adminKeySaved": "Senha salva",
+  "customProvider.geminiProxy.saveAdminKey": "Salvar senha",
+  "customProvider.geminiProxy.removeAdminKey": "Remover",
+  "customProvider.geminiProxy.account.authenticated": "Conta Google conectada",
+  "customProvider.geminiProxy.account.anonymous": "Sem conta Google: cole cookies novos",
+  "customProvider.geminiProxy.cookies": "Cookies",
+  "customProvider.geminiProxy.cookiesHint":
+    "Cole o JSON que a extensão de cookies exporta no gemini.google.com. O OpenBot envia ao proxy e não guarda.",
+  "customProvider.geminiProxy.reconnect": "Reconectar",
+  "customProvider.geminiProxy.reconnected": "O proxy reconectou.",
+  "customProvider.geminiProxy.noSessionCookie": "Esses cookies não têm o cookie de sessão do Google.",
+  "customProvider.geminiProxy.error.noAdminKey": "Salve antes a senha do painel admin do proxy.",
+  "customProvider.geminiProxy.error.adminKeyRejected": "O proxy recusou a senha do painel admin.",
+  "customProvider.geminiProxy.error.unreachable": "O proxy não responde.",
+  "customProvider.geminiProxy.error.invalidCookies": "O proxy não reconheceu esses cookies.",
+  "customProvider.geminiProxy.error.reconnectFailed": "O proxy salvou os cookies, mas não conseguiu entrar.",
 } as const satisfies PartialTranslation<typeof source>;

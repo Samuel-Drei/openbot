@@ -55,6 +55,7 @@ import {
   parseAppInterfaceSizePreference,
   parseAppLanguagePreference,
   parseAppLogoColorPreference,
+  parseApplyGeminiProxyCookiesInput,
   parseChatWindowTarget,
   parseDashboardWindowTarget,
   parseEmailWindowTarget,
@@ -64,6 +65,7 @@ import {
   parseRemoteNetworkRoutePreference,
   parseRemoteSessionReusePreference,
   parseRendererTimingReport,
+  parseSetGeminiProxyAdminKeyInput,
   parseSetup,
   parseTelemetryPreference,
 } from "./app-inputs";
@@ -255,6 +257,12 @@ export function appIpcHandlers({
       ),
       startGeminiProxy: handler(() => runCauseEffect(geminiProxy.start())),
       stopGeminiProxy: handler(() => runCauseEffect(geminiProxy.stop())),
+      setGeminiProxyAdminKey: payloadHandler(parseSetGeminiProxyAdminKeyInput, ({ adminKey }) =>
+        runCauseEffect(geminiProxy.setAdminKey(adminKey)),
+      ),
+      applyGeminiProxyCookies: payloadHandler(parseApplyGeminiProxyCookiesInput, ({ cookies }) =>
+        runCauseEffect(geminiProxy.applyCookies(cookies)),
+      ),
       getAgentDefaults: handler(() => agentDefaults.get()),
       getAgentMemoryLimitPreference: handler(() => agentMemoryLimit.get()),
       getRemoteSessionReusePreference: handler(remoteSessionReuse.get.bind(remoteSessionReuse)),

@@ -1,10 +1,11 @@
 import type {
+  GeminiProxyCookieError,
   GeminiProxySettings,
   GeminiProxyState,
   GeminiProxyStatus,
   OpenBotDesktopApi,
 } from "@openbot/contracts/ipc";
-import { Badge, Button, Field, Input, SettingsSection, SwitchField, toast } from "@openbot/ui";
+import { Badge, Button, Field, Input, SettingsSection, SwitchField, Textarea, toast } from "@openbot/ui";
 import { useText } from "@openbot/ui/text";
 import { createSignal, onSettled, Show } from "solid-js";
 
@@ -12,7 +13,12 @@ const STATUS_REFRESH_MS = 10_000;
 
 export type GeminiProxyPort = Pick<
   OpenBotDesktopApi,
-  "getGeminiProxyStatus" | "setGeminiProxySettings" | "startGeminiProxy" | "stopGeminiProxy"
+  | "getGeminiProxyStatus"
+  | "setGeminiProxySettings"
+  | "startGeminiProxy"
+  | "stopGeminiProxy"
+  | "setGeminiProxyAdminKey"
+  | "applyGeminiProxyCookies"
 >;
 
 function geminiProxyPort(): GeminiProxyPort {
@@ -26,6 +32,14 @@ const STATE_TEXT = {
   running: "customProvider.geminiProxy.state.running",
   failed: "customProvider.geminiProxy.state.failed",
 } as const satisfies Record<GeminiProxyState, string>;
+
+const COOKIE_ERROR_TEXT = {
+  noAdminKey: "customProvider.geminiProxy.error.noAdminKey",
+  adminKeyRejected: "customProvider.geminiProxy.error.adminKeyRejected",
+  unreachable: "customProvider.geminiProxy.error.unreachable",
+  invalidCookies: "customProvider.geminiProxy.error.invalidCookies",
+  reconnectFailed: "customProvider.geminiProxy.error.reconnectFailed",
+} as const satisfies Record<GeminiProxyCookieError, string>;
 
 const STATE_BADGE = {
   off: "outline",
@@ -41,6 +55,8 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
   const [status, setStatus] = createSignal<GeminiProxyStatus | null>(null);
   const [draft, setDraft] = createSignal<GeminiProxySettings | null>(null);
   const [busy, setBusy] = createSignal(false);
+  const [adminKey, setAdminKey] = createSignal("");
+  const [cookies, setCookies] = createSignal("");
 
   const showStatus = (next: GeminiProxyStatus) => {
     setStatus(next);
@@ -82,6 +98,32 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
       return saved;
     }, t("customProvider.geminiProxy.saveFailed"));
   };
+  const saveAdminKey = (value: string | null) =>
+    void run(async () => {
+      const saved = await port().setGeminiProxyAdminKey({ adminKey: value });
+      setAdminKey("");
+      return saved;
+    }, t("customProvider.geminiProxy.saveFailed"));
+  const reconnect = async () => {
+    const text = cookies();
+    if (!text.trim()) return;
+    setBusy(true);
+    try {
+      const result = await port().applyGeminiProxyCookies({ cookies: text });
+      showStatus(result.status);
+      if (result.error) {
+        toast.error(t(COOKIE_ERROR_TEXT[result.error]));
+        return;
+      }
+      setCookies("");
+      if (result.sessionCookie) toast.success(t("customProvider.geminiProxy.reconnected"));
+      else toast.warning(t("customProvider.geminiProxy.noSessionCookie"));
+    } catch (error) {
+      toast.error(t("customProvider.geminiProxy.actionFailed"), { error });
+    } finally {
+      setBusy(false);
+    }
+  };
   const start = () => void run(() => port().startGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
   const stop = () => void run(() => port().stopGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
 
@@ -91,6 +133,17 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
   const startLabel = () =>
     running() ? t("customProvider.geminiProxy.restart") : t("customProvider.geminiProxy.start");
   const runsOutside = () => state() === "running" && status()?.startedByOpenBot === false;
+  const hasAdminKey = () => status()?.hasAdminKey === true;
+  const account = () => status()?.account ?? null;
+  const accountText = () => {
+    const current = account();
+    if (!current) return null;
+    const text = current.authenticated
+      ? t("customProvider.geminiProxy.account.authenticated")
+      : t("customProvider.geminiProxy.account.anonymous");
+    return current.tier ? `${text} · ${current.tier}` : text;
+  };
+  const accountVariant = () => (account()?.authenticated ? "success-light" : "warning-light");
 
   return (
     <SettingsSection
@@ -152,6 +205,61 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
                   {t("customProvider.geminiProxy.stop")}
                 </Button>
               </Show>
+            </div>
+            <Field
+              label={t("customProvider.geminiProxy.adminKey")}
+              description={
+                hasAdminKey()
+                  ? t("customProvider.geminiProxy.adminKeySaved")
+                  : t("customProvider.geminiProxy.adminKeyHint")
+              }
+            >
+              <Input
+                type="password"
+                size="sm"
+                autocomplete="off"
+                value={adminKey()}
+                disabled={busy()}
+                onValueChange={setAdminKey}
+              />
+            </Field>
+            <div class="settings-gemini-proxy-actions">
+              <Show when={hasAdminKey()}>
+                <Button size="sm" variant="ghost" disabled={busy()} onClick={() => saveAdminKey(null)}>
+                  {t("customProvider.geminiProxy.removeAdminKey")}
+                </Button>
+              </Show>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy() || !adminKey().trim()}
+                onClick={() => saveAdminKey(adminKey())}
+              >
+                {t("customProvider.geminiProxy.saveAdminKey")}
+              </Button>
+            </div>
+            <Show when={accountText()}>{(text) => <Badge variant={accountVariant()}>{text()}</Badge>}</Show>
+            <Field
+              label={t("customProvider.geminiProxy.cookies")}
+              description={t("customProvider.geminiProxy.cookiesHint")}
+            >
+              <Textarea
+                rows={4}
+                spellcheck={false}
+                autocomplete="off"
+                value={cookies()}
+                disabled={busy()}
+                onValueChange={setCookies}
+              />
+            </Field>
+            <div class="settings-gemini-proxy-actions">
+              <Button
+                size="sm"
+                disabled={busy() || !cookies().trim() || !hasAdminKey() || state() !== "running"}
+                onClick={() => void reconnect()}
+              >
+                {t("customProvider.geminiProxy.reconnect")}
+              </Button>
             </div>
           </>
         )}

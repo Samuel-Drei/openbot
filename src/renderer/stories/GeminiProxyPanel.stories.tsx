@@ -18,6 +18,11 @@ function storyPort(initial: GeminiProxyStatus): GeminiProxyPort {
       status = { ...status, state: "stopped", startedByOpenBot: false };
       return status;
     },
+    setGeminiProxyAdminKey: async ({ adminKey }) => {
+      status = { ...status, hasAdminKey: adminKey !== null };
+      return status;
+    },
+    applyGeminiProxyCookies: async () => ({ status, cookieCount: 1, sessionCookie: true, error: null }),
   };
 }
 
@@ -45,8 +50,39 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Running: Story = { args: { status: { settings, state: "running", startedByOpenBot: true } } };
-export const Stopped: Story = { args: { status: { settings, state: "failed", startedByOpenBot: false } } };
+export const Running: Story = {
+  args: {
+    status: {
+      settings,
+      state: "running",
+      startedByOpenBot: true,
+      hasAdminKey: true,
+      account: { authenticated: true, mode: "authenticated", tier: "PRO" },
+    },
+  },
+};
+export const Stopped: Story = {
+  args: { status: { settings, state: "failed", startedByOpenBot: false, hasAdminKey: true, account: null } },
+};
+export const SignedOut: Story = {
+  args: {
+    status: {
+      settings,
+      state: "running",
+      startedByOpenBot: true,
+      hasAdminKey: true,
+      account: { authenticated: false, mode: "anonymous", tier: null },
+    },
+  },
+};
 export const NotSetUp: Story = {
-  args: { status: { settings: { ...settings, folder: "" }, state: "off", startedByOpenBot: false } },
+  args: {
+    status: {
+      settings: { ...settings, folder: "" },
+      state: "off",
+      startedByOpenBot: false,
+      hasAdminKey: false,
+      account: null,
+    },
+  },
 };

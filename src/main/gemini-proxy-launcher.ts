@@ -2,35 +2,53 @@ import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { win32 } from "node:path";
 import {
   DEFAULT_GEMINI_PROXY_SETTINGS,
+  GEMINI_PROXY_LIMITS,
+  type GeminiProxyAccount,
+  type GeminiProxyCookieError,
+  type GeminiProxyCookieResult,
   type GeminiProxySettings,
   type GeminiProxyState,
   type GeminiProxyStatus,
   isGeminiProxySettings,
 } from "@openbot/contracts/ipc";
-import { isDynamicRecord } from "@openbot/contracts/runtime-values";
+import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
 import { createOpenBotLogger } from "@openbot/logging";
 import { Duration, Effect, Semaphore } from "effect";
+import { setGeminiProxyAdminKeySource } from "../backend/gemini-proxy-usage";
 import { PreferenceStore } from "./preference-file";
 
 const logger = createOpenBotLogger("gemini-proxy");
 
 const HEALTH_TIMEOUT_MS = 2_000;
+const ADMIN_TIMEOUT_MS = 8_000;
+const COOKIE_TIMEOUT_MS = 60_000;
 const START_TIMEOUT_MS = 60_000;
 const START_POLL = Duration.seconds(1);
 
 export type GeminiProxyHealthCheck = (url: string) => Promise<boolean>;
+export type GeminiProxyFetch = (url: string, init: RequestInit) => Promise<Response>;
 
-export function geminiProxyHealthUrl(url: string): string | null {
+export interface GeminiProxyKeyCipher {
+  canPersist: () => boolean;
+  encrypt: (value: string) => Buffer;
+  decrypt: (value: Buffer) => string;
+}
+
+interface StoredAdminKey {
+  sealed: string | null;
+}
+
+export function geminiProxyOrigin(url: string): string | null {
   const parsed = URL.parse(url);
   if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) return null;
-  return `${parsed.origin}/healthz`;
+  return parsed.origin;
 }
 
 async function checkHealth(url: string): Promise<boolean> {
-  const healthUrl = geminiProxyHealthUrl(url);
-  if (!healthUrl) return false;
+  const origin = geminiProxyOrigin(url);
+  if (!origin) return false;
   try {
-    const response = await fetch(healthUrl, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
+    const response = await fetch(`${origin}/healthz`, { signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS) });
     return response.ok;
   } catch {
     return false;
@@ -40,6 +58,27 @@ async function checkHealth(url: string): Promise<boolean> {
 function decodeSettings(parsed: unknown): GeminiProxySettings | null {
   if (!isDynamicRecord(parsed) || parsed.version !== 1 || !isGeminiProxySettings(parsed)) return null;
   return { folder: parsed.folder, command: parsed.command, url: parsed.url, startWithApp: parsed.startWithApp };
+}
+
+function decodeStoredKey(parsed: unknown): StoredAdminKey | null {
+  if (!isDynamicRecord(parsed) || parsed.version !== 1) return null;
+  return { sealed: isString(parsed.sealed) ? parsed.sealed : null };
+}
+
+function shortText(value: unknown): string | null {
+  return isString(value) && value.length > 0 ? value.slice(0, GEMINI_PROXY_LIMITS.accountText) : null;
+}
+
+export function geminiProxyAccount(body: unknown): GeminiProxyAccount | null {
+  if (!isDynamicRecord(body)) return null;
+  const gemini = isDynamicRecord(body.gemini) ? body.gemini : {};
+  const health = isDynamicRecord(body.health) ? body.health : {};
+  const usage = isDynamicRecord(body.usage) ? body.usage : {};
+  const tier = isDynamicRecord(usage.tier) ? shortText(usage.tier.label) : null;
+  const mode = shortText(gemini.cookie_mode) ?? "unknown";
+  const authenticated =
+    typeof health.client_authenticated === "boolean" ? health.client_authenticated : mode.startsWith("authenticated");
+  return { authenticated, mode, tier };
 }
 
 function stopProcessTree(child: ChildProcess): void {
@@ -59,33 +98,98 @@ function stopProcessTree(child: ChildProcess): void {
 
 export class GeminiProxyLauncher {
   readonly #settings: PreferenceStore<GeminiProxySettings>;
+  readonly #adminKeyFile: PreferenceStore<StoredAdminKey>;
+  readonly #cipher: GeminiProxyKeyCipher | null;
   readonly #healthy: GeminiProxyHealthCheck;
+  readonly #fetch: GeminiProxyFetch;
   readonly #starts = Semaphore.makeUnsafe(1);
   #child: ChildProcess | null = null;
   #state: GeminiProxyState = "off";
+  #account: GeminiProxyAccount | null = null;
+  #adminKey: string | null = null;
 
-  constructor(path: string, healthy: GeminiProxyHealthCheck = checkHealth) {
-    this.#settings = new PreferenceStore({ path, defaultValue: DEFAULT_GEMINI_PROXY_SETTINGS, decode: decodeSettings });
-    this.#healthy = healthy;
+  constructor(options: {
+    path: string;
+    adminKeyPath: string;
+    cipher?: GeminiProxyKeyCipher | null;
+    healthy?: GeminiProxyHealthCheck;
+    fetch?: GeminiProxyFetch;
+  }) {
+    this.#settings = new PreferenceStore({
+      path: options.path,
+      defaultValue: DEFAULT_GEMINI_PROXY_SETTINGS,
+      decode: decodeSettings,
+    });
+    this.#adminKeyFile = new PreferenceStore({
+      path: options.adminKeyPath,
+      defaultValue: { sealed: null },
+      decode: decodeStoredKey,
+    });
+    this.#cipher = options.cipher ?? null;
+    this.#healthy = options.healthy ?? checkHealth;
+    this.#fetch = options.fetch ?? fetch;
+    setGeminiProxyAdminKeySource((baseUrl) => this.#adminKeyFor(baseUrl));
   }
 
   load() {
-    return this.#settings.load();
+    return Effect.gen({ self: this }, function* () {
+      yield* this.#settings.load();
+      yield* this.#adminKeyFile.load();
+      const sealed = this.#adminKeyFile.get().sealed;
+      if (sealed && this.#cipher) {
+        try {
+          this.#adminKey = this.#cipher.decrypt(Buffer.from(sealed, "base64"));
+        } catch {
+          this.#adminKey = null;
+        }
+      }
+    });
+  }
+
+  #adminKeyFor(baseUrl: string): string | null {
+    const origin = geminiProxyOrigin(baseUrl);
+    return origin !== null && origin === geminiProxyOrigin(this.#settings.get().url) ? this.#adminKey : null;
   }
 
   #status(): GeminiProxyStatus {
-    return { settings: this.#settings.get(), state: this.#state, startedByOpenBot: this.#child !== null };
+    return {
+      settings: this.#settings.get(),
+      state: this.#state,
+      startedByOpenBot: this.#child !== null,
+      hasAdminKey: this.#adminKey !== null,
+      account: this.#state === "running" ? this.#account : null,
+    };
   }
 
   #isHealthy() {
     return Effect.promise(() => this.#healthy(this.#settings.get().url));
   }
 
+  #readAccount() {
+    return Effect.promise(async (): Promise<GeminiProxyAccount | null> => {
+      const origin = geminiProxyOrigin(this.#settings.get().url);
+      const adminKey = this.#adminKey;
+      if (!origin || !adminKey) return null;
+      try {
+        const response = await this.#fetch(`${origin}/admin/status.json`, {
+          headers: { Accept: "application/json", "X-Admin-Key": adminKey },
+          signal: AbortSignal.timeout(ADMIN_TIMEOUT_MS),
+        });
+        if (!response.ok) return null;
+        return geminiProxyAccount(await response.json());
+      } catch {
+        return null;
+      }
+    });
+  }
+
   readonly status = Effect.fn("GeminiProxy.status")(function* (this: GeminiProxyLauncher) {
     if (this.#state === "starting") return this.#status();
     const healthy = yield* this.#isHealthy();
-    if (healthy) this.#state = "running";
-    else if (!this.#settings.get().folder.trim()) this.#state = "off";
+    if (healthy) {
+      this.#state = "running";
+      this.#account = yield* this.#readAccount();
+    } else if (!this.#settings.get().folder.trim()) this.#state = "off";
     else if (this.#state !== "failed") this.#state = "stopped";
     return this.#status();
   });
@@ -102,6 +206,59 @@ export class GeminiProxyLauncher {
     });
     return yield* this.status();
   });
+
+  readonly setAdminKey = Effect.fn("GeminiProxy.setAdminKey")(function* (
+    this: GeminiProxyLauncher,
+    adminKey: string | null,
+  ) {
+    const key = adminKey?.trim() || null;
+    if (key && !this.#cipher?.canPersist()) return yield* Effect.die(new Error("Secure storage is unavailable."));
+    const sealed = key && this.#cipher ? this.#cipher.encrypt(key).toString("base64") : null;
+    yield* this.#adminKeyFile.set({ sealed });
+    this.#adminKey = key;
+    return yield* this.status();
+  });
+
+  readonly applyCookies = Effect.fn("GeminiProxy.applyCookies")(function* (this: GeminiProxyLauncher, cookies: string) {
+    const sent = yield* this.#sendCookies(cookies);
+    const status = yield* this.status();
+    return { ...sent, status } satisfies GeminiProxyCookieResult;
+  });
+
+  #sendCookies(cookies: string) {
+    type Sent = Omit<GeminiProxyCookieResult, "status">;
+    const failed = (error: GeminiProxyCookieError): Sent => ({ cookieCount: null, sessionCookie: false, error });
+    return Effect.promise(async (): Promise<Sent> => {
+      const origin = geminiProxyOrigin(this.#settings.get().url);
+      const adminKey = this.#adminKey;
+      if (!adminKey) return failed("noAdminKey");
+      if (!origin) return failed("unreachable");
+      let response: Response;
+      try {
+        response = await this.#fetch(`${origin}/admin/cookies`, {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json", "X-Admin-Key": adminKey },
+          body: JSON.stringify({ cookies }),
+          signal: AbortSignal.timeout(COOKIE_TIMEOUT_MS),
+        });
+      } catch {
+        return failed("unreachable");
+      }
+      if (response.status === 401 || response.status === 403) return failed("adminKeyRejected");
+      if (response.status === 400) return failed("invalidCookies");
+      let body: unknown = null;
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
+      const record = isDynamicRecord(body) ? body : {};
+      const cookieCount = isNumber(record.cookie_count) && record.cookie_count >= 0 ? record.cookie_count : null;
+      const sessionCookie = record.session_cookie_present === true;
+      if (!response.ok || record.reinit_ok === false) return { cookieCount, sessionCookie, error: "reconnectFailed" };
+      return { cookieCount, sessionCookie, error: null };
+    });
+  }
 
   readonly start = Effect.fn("GeminiProxy.start")(function* (this: GeminiProxyLauncher) {
     return yield* this.#starts.withPermit(this.#restart());
@@ -156,6 +313,7 @@ export class GeminiProxyLauncher {
       while (Date.now() < deadline && this.#child === child && child.exitCode === null) {
         if (yield* this.#isHealthy()) {
           this.#state = "running";
+          this.#account = yield* this.#readAccount();
           return this.#status();
         }
         yield* Effect.sleep(START_POLL);
