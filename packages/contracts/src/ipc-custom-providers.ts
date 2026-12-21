@@ -270,6 +270,19 @@ export function customProviderOfModel<T extends { readonly id: string }>(
   return providers.find((provider) => provider.id === providerId);
 }
 
+/**
+ * A custom provider whose id is `gemini` or starts with `gemini-` or `gemini_` is a Gemini endpoint:
+ * it shows the Gemini logo, and OpenBot reads its usage from `<baseUrl>/usage` when the endpoint has that route.
+ */
+export function isGeminiCustomProviderId(providerId: string | null | undefined): boolean {
+  return providerId === "gemini" || /^gemini[-_]/.test(providerId ?? "");
+}
+
+export function isGeminiCustomModelId(modelId: string | null | undefined): boolean {
+  const separator = modelId?.indexOf("/") ?? -1;
+  return Boolean(modelId) && separator > 0 && isGeminiCustomProviderId(modelId?.slice(0, separator));
+}
+
 export function isCustomProviderHeaderName(value: unknown): value is string {
   return isString(value) && value.length > 0 && CUSTOM_PROVIDER_HEADER_NAME_PATTERN.test(value);
 }

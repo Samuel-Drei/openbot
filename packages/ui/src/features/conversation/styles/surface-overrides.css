@@ -69,8 +69,18 @@
 }
 
 .provider-model-group {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-1);
   padding: var(--openbot-space-2) var(--ui-menu-inset) var(--openbot-space-1);
   color: var(--openbot-text-muted);
   font-size: var(--openbot-text-sm);
   font-weight: 500;
+}
+
+.provider-model-group-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
 }

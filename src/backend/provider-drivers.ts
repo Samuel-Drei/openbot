@@ -11,6 +11,7 @@ import {
   composedCustomModelId,
   customProviderOfModel,
   DEFAULT_PROMPT_CACHE_TTL,
+  isGeminiCustomProviderId,
   type KeyOnlyProviderId,
   type PromptCacheTtl,
   type ProviderEnvironmentProvider,
@@ -54,6 +55,7 @@ import type { TurnContext } from "./agent/turn-context";
 import type { AgentClient } from "./agent-client";
 import { antigravitySignInFile, importAntigravityToken, readAntigravityEmail } from "./antigravity-token-import";
 import { readAntigravityUsage } from "./antigravity-usage";
+import { readGeminiProxyUsage } from "./gemini-proxy-usage";
 import { CodexAppServerClient } from "./app-server-client";
 import { ClaudeAgentClient, claudeHasOwnWeeklyLimit } from "./claude-client";
 import { claudeUserConfigDirectory } from "./claude-user-config";
@@ -1163,11 +1165,16 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpToolRuntimes: context.mcpToolRuntimes,
         mcpEndpoint: context.mcpEndpoint,
         mcpReconnect: context.mcpReconnect,
-        readRateLimits: () =>
-          (context.accountEnvironment && !openCodeGoKey(context)
-            ? Effect.succeed(NO_OPENCODE_USAGE)
-            : readOpenCodeGoUsage(openCodeGoKey(context))
-          ).pipe(Effect.mapError((failure) => providerFailure(failure.cause))),
+        readRateLimits: (_connection, model) => {
+          const geminiEndpoint = customProviderOfModel(model, openCodeEndpoints(context)());
+          if (geminiEndpoint && isGeminiCustomProviderId(geminiEndpoint.id))
+            return readGeminiProxyUsage({ baseUrl: geminiEndpoint.baseUrl, apiKey: geminiEndpoint.apiKey });
+          return (
+            context.accountEnvironment && !openCodeGoKey(context)
+              ? Effect.succeed(NO_OPENCODE_USAGE)
+              : readOpenCodeGoUsage(openCodeGoKey(context))
+          ).pipe(Effect.mapError((failure) => providerFailure(failure.cause)));
+        },
         steer: steerAcpSession,
         steers: acpSessionSteers,
         history: context.history?.("opencode"),

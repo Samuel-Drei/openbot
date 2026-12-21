@@ -23,6 +23,7 @@ import {
   DEFAULT_PROVIDER_ACCOUNT_ID,
   defaultProviderModel,
   isCustomProviderHarness,
+  isGeminiCustomModelId,
   isReasoningEffort,
   PICKER_PROVIDERS,
   providerDisplayName,
@@ -727,7 +728,7 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                       when={props.foreignProvider === undefined}
                       fallback={<ProviderLogo provider="unknown" class="provider-model-mark" />}
                     >
-                      <ProviderMark provider={provider()} />
+                      <ProviderMark provider={provider()} gemini={isGeminiCustomModelId(props.value)} />
                     </Show>
                   </span>
                 );
@@ -935,7 +936,12 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                       optionGroupChildren="models"
                       renderSection={(section) => (
                         <Show when={section.rawValue.name}>
-                          <Listbox.Section class="provider-model-group">{section.rawValue.name}</Listbox.Section>
+                          <Listbox.Section class="provider-model-group">
+                            <Show when={isGeminiCustomModelId(section.rawValue.models[0]?.id)}>
+                              <ProviderLogo provider="antigravity" class="provider-model-group-mark" />
+                            </Show>
+                            {section.rawValue.name}
+                          </Listbox.Section>
                         </Show>
                       )}
                       optionValue={pickerModelKey}
@@ -1557,10 +1563,17 @@ export function reasoningLabel(effort: AgentReasoningEffort, t: AppTranslate = c
   return t(REASONING_LABEL[effort]);
 }
 
-function ProviderMark(props: { provider: RailId; large?: boolean }) {
+function ProviderMark(props: { provider: RailId; large?: boolean; gemini?: boolean }) {
   const classes = () => cx("provider-model-mark", props.large && "provider-model-mark-large");
   return (
-    <Show when={props.provider !== CUSTOM_RAIL} fallback={<SlidersHorizontal class={classes()} />}>
+    <Show
+      when={props.provider !== CUSTOM_RAIL}
+      fallback={
+        <Show when={props.gemini} fallback={<SlidersHorizontal class={classes()} />}>
+          <ProviderLogo provider="antigravity" class={classes()} />
+        </Show>
+      }
+    >
       <ProviderLogo provider={wireProvider(props.provider)} class={classes()} />
     </Show>
   );
