@@ -1,11 +1,6 @@
 import { Effect, Schema } from "effect";
 import type { AccountRateLimitsReadResult, AccountRateLimitWindowResult } from "./protocol";
 
-/**
- * Usage of a Gemini web gateway (an OpenAI-compatible endpoint that exposes `GET <baseUrl>/usage`,
- * for example gemini-web-to-openai-proxy). The gateway reports a short window (5 hours) and a
- * weekly window. A gateway without that route, or one that is signed out, shows no usage.
- */
 const GEMINI_PROXY_USAGE_TIMEOUT_MS = 8_000;
 const GEMINI_PROXY_LIMIT_ID = "gemini-web";
 
@@ -55,13 +50,16 @@ export const readGeminiProxyUsage = Effect.fn("GeminiProxy.readUsage")(function*
   if (!endpoint) return NO_USAGE;
   const fetchUsage = options.fetchUsage ?? fetch;
   const body = yield* Effect.tryPromise({
-    try: async () => {
+    try: async (): Promise<unknown> => {
       const response = await fetchUsage(endpoint, {
-        headers: { Accept: "application/json", ...(options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : {}) },
+        headers: {
+          Accept: "application/json",
+          ...(options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : {}),
+        },
         signal: AbortSignal.timeout(GEMINI_PROXY_USAGE_TIMEOUT_MS),
       });
       if (!response.ok) return null;
-      return (await response.json()) as unknown;
+      return response.json();
     },
     catch: (cause) => new GeminiProxyUsageFailed({ cause }),
   }).pipe(Effect.orElseSucceed(() => null));
@@ -72,5 +70,8 @@ export const readGeminiProxyUsage = Effect.fn("GeminiProxy.readUsage")(function*
   const secondary = usageWindow(decoded.value.secondary);
   if (!primary && !secondary) return NO_USAGE;
   const rateLimits = { limitId: GEMINI_PROXY_LIMIT_ID, limitName: "Gemini", primary, secondary };
-  return { rateLimits, rateLimitsByLimitId: { [GEMINI_PROXY_LIMIT_ID]: rateLimits } } satisfies AccountRateLimitsReadResult;
+  return {
+    rateLimits,
+    rateLimitsByLimitId: { [GEMINI_PROXY_LIMIT_ID]: rateLimits },
+  } satisfies AccountRateLimitsReadResult;
 });
