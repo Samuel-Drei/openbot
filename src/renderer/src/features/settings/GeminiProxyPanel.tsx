@@ -10,7 +10,7 @@ import { createSignal, onSettled, Show } from "solid-js";
 
 const STATUS_REFRESH_MS = 10_000;
 
-type GeminiProxyPort = Pick<
+export type GeminiProxyPort = Pick<
   OpenBotDesktopApi,
   "getGeminiProxyStatus" | "setGeminiProxySettings" | "startGeminiProxy" | "stopGeminiProxy"
 >;
@@ -35,8 +35,9 @@ const STATE_BADGE = {
   failed: "destructive-light",
 } as const satisfies Record<GeminiProxyState, string>;
 
-export function GeminiProxyPanel() {
+export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) {
   const { t } = useText();
+  const port = () => props.port ?? geminiProxyPort();
   const [status, setStatus] = createSignal<GeminiProxyStatus | null>(null);
   const [draft, setDraft] = createSignal<GeminiProxySettings | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -46,7 +47,7 @@ export function GeminiProxyPanel() {
     if (draft() === null) setDraft({ ...next.settings });
   };
   const refresh = () => {
-    void geminiProxyPort()
+    void port()
       .getGeminiProxyStatus()
       .then(showStatus)
       .catch(() => undefined);
@@ -76,14 +77,13 @@ export function GeminiProxyPanel() {
     const settings = draft();
     if (!settings) return;
     void run(async () => {
-      const saved = await geminiProxyPort().setGeminiProxySettings(settings);
+      const saved = await port().setGeminiProxySettings(settings);
       setDraft({ ...saved.settings });
       return saved;
     }, t("customProvider.geminiProxy.saveFailed"));
   };
-  const start = () =>
-    void run(() => geminiProxyPort().startGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
-  const stop = () => void run(() => geminiProxyPort().stopGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
+  const start = () => void run(() => port().startGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
+  const stop = () => void run(() => port().stopGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
 
   const state = (): GeminiProxyState => status()?.state ?? "off";
   const configured = () => Boolean(status()?.settings.folder);
