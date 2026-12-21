@@ -67,6 +67,7 @@ import { readCursorUsage } from "./../cursor-usage";
 import { CUSTOM_AGENT_MODELS_LISTED } from "./../custom-acp-agents-client";
 import { DISK_RESTORE_WAIT_MS, diskRestoring, providerCheckTimeoutMs } from "../disk-restore";
 import { causeHelpers } from "../effect-boundary";
+import { geminiUsageEndpoint, readGeminiProxyUsage } from "./../gemini-proxy-usage";
 import { isPythonKimiCli, type SignInRegion } from "../kimi-region";
 import { readKimiUsage } from "../kimi-usage";
 import { McpHandoffLog } from "./../mcp-handoff-log";
@@ -1213,12 +1214,20 @@ export class ProviderRuntime implements ProviderPort {
         Effect.gen({ self: this }, function* () {
           let usage: AccountUsage;
           if (provider === "opencode") {
-            usage = normalizeAccountUsage(
-              yield* readOpenCodeGoUsage(this.#credentials.apiKey("opencode")).pipe(
-                toProviderOperationFailed,
-                deadline,
-              ),
-            );
+            const gemini = geminiUsageEndpoint(customProvidersOn(this.#credentials.customProviders, "opencode")());
+            const geminiUsage = gemini
+              ? normalizeAccountUsage(
+                  yield* readGeminiProxyUsage({ baseUrl: gemini.baseUrl, apiKey: gemini.apiKey }).pipe(deadline),
+                )
+              : null;
+            usage = geminiUsage?.limits.length
+              ? geminiUsage
+              : normalizeAccountUsage(
+                  yield* readOpenCodeGoUsage(this.#credentials.apiKey("opencode")).pipe(
+                    toProviderOperationFailed,
+                    deadline,
+                  ),
+                );
           } else if (provider === "cursor") {
             usage = normalizeAccountUsage(yield* readCursorUsage().pipe(toProviderOperationFailed, deadline));
           } else if (provider === "kimi") {

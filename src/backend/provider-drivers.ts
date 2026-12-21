@@ -11,7 +11,6 @@ import {
   composedCustomModelId,
   customProviderOfModel,
   DEFAULT_PROMPT_CACHE_TTL,
-  isGeminiCustomProviderId,
   type KeyOnlyProviderId,
   type PromptCacheTtl,
   type ProviderEnvironmentProvider,
@@ -55,7 +54,6 @@ import type { TurnContext } from "./agent/turn-context";
 import type { AgentClient } from "./agent-client";
 import { antigravitySignInFile, importAntigravityToken, readAntigravityEmail } from "./antigravity-token-import";
 import { readAntigravityUsage } from "./antigravity-usage";
-import { readGeminiProxyUsage } from "./gemini-proxy-usage";
 import { CodexAppServerClient } from "./app-server-client";
 import { ClaudeAgentClient, claudeHasOwnWeeklyLimit } from "./claude-client";
 import { claudeUserConfigDirectory } from "./claude-user-config";
@@ -93,6 +91,7 @@ import {
   isDeniedWriteLine,
 } from "./custom-acp-agents-client";
 import { isMissingFileError } from "./file-errors";
+import { geminiUsageEndpoint, readGeminiProxyUsage } from "./gemini-proxy-usage";
 import { GrokAgentClient } from "./grok-client";
 import { hermesSettingsEnvironment } from "./hermes-settings";
 import { carryKimiSignIn, kimiCodeCarriedSessionId } from "./kimi-code-carry-over";
@@ -1166,8 +1165,8 @@ export const BUILT_IN_PROVIDER_DRIVERS: readonly BuiltInProviderDriver[] = [
         mcpEndpoint: context.mcpEndpoint,
         mcpReconnect: context.mcpReconnect,
         readRateLimits: (_connection, model) => {
-          const geminiEndpoint = customProviderOfModel(model, openCodeEndpoints(context)());
-          if (geminiEndpoint && isGeminiCustomProviderId(geminiEndpoint.id))
+          const geminiEndpoint = geminiUsageEndpoint(openCodeEndpoints(context)(), model ?? null);
+          if (geminiEndpoint)
             return readGeminiProxyUsage({ baseUrl: geminiEndpoint.baseUrl, apiKey: geminiEndpoint.apiKey });
           return (
             context.accountEnvironment && !openCodeGoKey(context)

@@ -5,6 +5,13 @@ import { integerInRange, isBoundedString } from "./ipc-bounded-values";
 import { ENCODED_MODEL_PREFIX } from "./model-id-encoding";
 import { isDynamicRecord, isOneOf, isString } from "./runtime-values";
 
+export {
+  GEMINI_USAGE_BRAND,
+  GEMINI_USAGE_BRAND_NAME,
+  isGeminiCustomModelId,
+  isGeminiCustomProviderId,
+} from "./gemini-custom-provider";
+
 export const CUSTOM_PROVIDER_LIMITS = {
   apiKey: 4_096,
   baseUrl: 2_048,
@@ -268,19 +275,6 @@ export function customProviderOfModel<T extends { readonly id: string }>(
   if (!modelId || separator <= 0) return undefined;
   const providerId = modelId.slice(0, separator);
   return providers.find((provider) => provider.id === providerId);
-}
-
-/**
- * A custom provider whose id is `gemini` or starts with `gemini-` or `gemini_` is a Gemini endpoint:
- * it shows the Gemini logo, and OpenBot reads its usage from `<baseUrl>/usage` when the endpoint has that route.
- */
-export function isGeminiCustomProviderId(providerId: string | null | undefined): boolean {
-  return providerId === "gemini" || /^gemini[-_]/.test(providerId ?? "");
-}
-
-export function isGeminiCustomModelId(modelId: string | null | undefined): boolean {
-  const separator = modelId?.indexOf("/") ?? -1;
-  return Boolean(modelId) && separator > 0 && isGeminiCustomProviderId(modelId?.slice(0, separator));
 }
 
 export function isCustomProviderHeaderName(value: unknown): value is string {

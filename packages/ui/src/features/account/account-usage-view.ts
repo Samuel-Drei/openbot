@@ -1,3 +1,4 @@
+import type { ProviderLogoVariant } from "@openbot/brand";
 import {
   type AccountUsage,
   type AccountUsageLimit,
@@ -6,6 +7,8 @@ import {
   agentProviderDescriptor,
   agentProviderName,
   DEFAULT_PROVIDER_ACCOUNT_ID,
+  GEMINI_USAGE_BRAND,
+  GEMINI_USAGE_BRAND_NAME,
   isAgentProvider,
   type ProviderAccountPool,
   type ProviderAccountStatus,
@@ -38,6 +41,8 @@ export interface AccountUsageProviderRow {
   provider: AgentProviderId;
   accountId: string | null;
   name: string;
+  providerName: string;
+  logo: ProviderLogoVariant;
   accountName?: string | undefined;
   pool?: "active" | "member" | "excluded" | undefined;
   remainingPercent: number | null;
@@ -178,16 +183,17 @@ function usageRow(
   const account = accounts.find((item) => item.id === id);
   const accountName = account ? providerAccountName(text.t, accounts, id) : undefined;
   const pool = info?.accountPool;
+  const gemini = limit?.brand === GEMINI_USAGE_BRAND;
+  const providerName = gemini ? GEMINI_USAGE_BRAND_NAME : agentProviderName(provider);
   const excluded = pool && (pool.leftOut.includes(id) || account?.usesApiKey || isPlanlessAccount(id, provider));
   return {
     provider,
     accountId,
     accountName,
     pool: !pool ? undefined : excluded ? "excluded" : pool.inUse === id ? "active" : "member",
-    name:
-      accounts.length > 1 && accountName
-        ? `${agentProviderName(provider)} · ${accountName}`
-        : agentProviderName(provider),
+    name: accounts.length > 1 && accountName ? `${providerName} · ${accountName}` : providerName,
+    providerName,
+    logo: gemini ? "antigravity" : provider,
     remainingPercent,
     tone: usageTone(remainingPercent),
     windows,

@@ -1,3 +1,4 @@
+import { isGeminiCustomModelId } from "./gemini-custom-provider";
 import type { AgentModelId } from "./ipc-agent-identity";
 import type { AgentInstructionFileName } from "./ipc-agent-instructions";
 import type { AccountUsageLimit, AgentAuthState } from "./ipc-agent-status";
@@ -720,7 +721,8 @@ export function isFreeOpencodeModel(id: string, name: string): boolean {
 }
 
 export function accountUsageCoversModel(provider: AgentProviderId, model: string | null | undefined): boolean {
-  if (provider === "opencode") return Boolean(model?.toLowerCase().startsWith("opencode-go/"));
+  if (provider === "opencode")
+    return Boolean(model?.toLowerCase().startsWith("opencode-go/")) || isGeminiCustomModelId(model);
   if (provider === "antigravity") return !/^(?:claude|gpt)/iu.test(decodedModelId(model ?? ""));
   return true;
 }

@@ -2,10 +2,10 @@
 import { isGeminiCustomModelId, isGeminiCustomProviderId } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
-import { geminiProxyUsageUrl, readGeminiProxyUsage } from "./gemini-proxy-usage";
+import { type GeminiUsageFetch, geminiProxyUsageUrl, readGeminiProxyUsage } from "./gemini-proxy-usage";
 
-function jsonResponse(body: unknown, status = 200): typeof fetch {
-  return (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+function jsonResponse(body: unknown, status = 200): GeminiUsageFetch {
+  return async () => new Response(JSON.stringify(body), { status });
 }
 
 describe("geminiProxyUsageUrl", () => {
@@ -48,21 +48,29 @@ describe("readGeminiProxyUsage", () => {
 
   it("shows no usage when the route is missing, the body is wrong or the call fails", async () => {
     const none = { rateLimits: null, rateLimitsByLimitId: null };
-    const failing = (async () => {
+    const failing: GeminiUsageFetch = async () => {
       throw new Error("offline");
-    }) as unknown as typeof fetch;
-    await expect(Effect.runPromise(readGeminiProxyUsage({ baseUrl, fetchUsage: jsonResponse({}, 404) }))).resolves.toEqual(none);
-    await expect(Effect.runPromise(readGeminiProxyUsage({ baseUrl, fetchUsage: jsonResponse({ primary: "x" }) }))).resolves.toEqual(none);
-    await expect(Effect.runPromise(readGeminiProxyUsage({ baseUrl, fetchUsage: jsonResponse({ primary: null, secondary: null }) }))).resolves.toEqual(none);
+    };
+    await expect(
+      Effect.runPromise(readGeminiProxyUsage({ baseUrl, fetchUsage: jsonResponse({}, 404) })),
+    ).resolves.toEqual(none);
+    await expect(
+      Effect.runPromise(readGeminiProxyUsage({ baseUrl, fetchUsage: jsonResponse({ primary: "x" }) })),
+    ).resolves.toEqual(none);
+    await expect(
+      Effect.runPromise(
+        readGeminiProxyUsage({ baseUrl, fetchUsage: jsonResponse({ primary: null, secondary: null }) }),
+      ),
+    ).resolves.toEqual(none);
     await expect(Effect.runPromise(readGeminiProxyUsage({ baseUrl, fetchUsage: failing }))).resolves.toEqual(none);
   });
 
   it("sends the saved key as a bearer token", async () => {
     let authorization: string | null = null;
-    const capture = (async (_url: string, init: RequestInit) => {
+    const capture: GeminiUsageFetch = async (_url, init) => {
       authorization = new Headers(init.headers).get("authorization");
       return new Response("{}");
-    }) as unknown as typeof fetch;
+    };
     await Effect.runPromise(readGeminiProxyUsage({ baseUrl, apiKey: "secret", fetchUsage: capture }));
     expect(authorization).toBe("Bearer secret");
   });

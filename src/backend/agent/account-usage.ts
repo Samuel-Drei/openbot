@@ -5,9 +5,11 @@ import {
   type AccountUsageLimit,
   type AccountUsageReadFailedReason,
   type AccountUsageWindow,
+  GEMINI_USAGE_BRAND,
   MAX_USAGE_GROUPS,
 } from "@openbot/contracts/ipc";
 import { isNumber } from "@openbot/contracts/runtime-values";
+import { GEMINI_PROXY_LIMIT_ID } from "../gemini-proxy-usage";
 import type { AccountRateLimitGroupResult, AccountRateLimitResult, AccountRateLimitsReadResult } from "../protocol";
 
 export class UsageReadFailed extends Error {
@@ -99,6 +101,7 @@ function normalizeAccountLimit(id: string, limit: AccountRateLimitResult): Accou
     primary: normalizeUsageWindow(limit.primary),
     secondary: normalizeUsageWindow(limit.secondary),
     ...(limit.credits === undefined ? {} : { creditsAvailable: limit.credits?.available ?? false }),
+    ...(limit.limitId === GEMINI_PROXY_LIMIT_ID ? { brand: GEMINI_USAGE_BRAND } : {}),
   };
 }
 
