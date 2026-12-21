@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import type { InstalledSkill, SetEnabledSkillInput } from "@openbot/contracts/ipc";
 import { Effect } from "effect";
 import { skillCommandPrompt } from "../src/backend/agent/skill-commands";
+import { skillLoads } from "../src/backend/agent/skill-loads";
 import { SKILL_ARCHIVE_AFTER_MS, SkillCurator } from "../src/main/skill-curator";
 
 const OUT = resolve(import.meta.dirname, "../.openbot-build/skill-curator-e2e");
@@ -73,6 +74,12 @@ assert.ok(skillCommandPrompt("/learn the release steps")?.endsWith("the release 
 assert.ok(skillCommandPrompt("/curate")?.includes("set_skill_enabled"));
 assert.equal(skillCommandPrompt("/learning is fun"), null);
 assert.equal(skillCommandPrompt("Please /learn this"), null);
+
+for (const item of [
+  { type: "toolCall", name: "Skill", skill: "release-notes" },
+  { type: "toolCall", name: "skill", arguments: { id: "release-notes" } },
+])
+  assert.deepEqual(skillLoads(item, []), [{ skill: "release-notes", path: null }], item.name);
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "report.json"), `${JSON.stringify({ passed: true, changes }, null, 2)}\n`);
