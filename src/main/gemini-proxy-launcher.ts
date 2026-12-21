@@ -12,9 +12,9 @@ import {
   isGeminiProxySettings,
 } from "@openbot/contracts/ipc";
 import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-values";
-import { createOpenBotLogger } from "@openbot/logging";
-import { Duration, Effect, Semaphore } from "effect";
-import { setGeminiProxyAdminKeySource } from "../backend/gemini-proxy-usage";
+import { createOpenBotLogger, registerSecretValue } from "@openbot/logging";
+import { Duration, Effect, Schema, Semaphore } from "effect";
+import { geminiProxyOrigin, setGeminiProxyAdminKeySource } from "../backend/gemini-proxy-usage";
 import { PreferenceStore } from "./preference-file";
 
 const logger = createOpenBotLogger("gemini-proxy");
@@ -24,6 +24,11 @@ const ADMIN_TIMEOUT_MS = 8_000;
 const COOKIE_TIMEOUT_MS = 60_000;
 const START_TIMEOUT_MS = 60_000;
 const START_POLL = Duration.seconds(1);
+const STOP_GRACE_MS = 5_000;
+
+class GeminiProxyFailure extends Schema.TaggedError<GeminiProxyFailure>()("GeminiProxyFailure", {
+  cause: Schema.Defect(),
+}) {}
 
 export type GeminiProxyHealthCheck = (url: string) => Promise<boolean>;
 export type GeminiProxyFetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -36,12 +41,6 @@ export interface GeminiProxyKeyCipher {
 
 interface StoredAdminKey {
   sealed: string | null;
-}
-
-export function geminiProxyOrigin(url: string): string | null {
-  const parsed = URL.parse(url);
-  if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) return null;
-  return parsed.origin;
 }
 
 async function checkHealth(url: string): Promise<boolean> {
@@ -139,6 +138,7 @@ export class GeminiProxyLauncher {
       if (sealed && this.#cipher) {
         try {
           this.#adminKey = this.#cipher.decrypt(Buffer.from(sealed, "base64"));
+          registerSecretValue(this.#adminKey, { allowShort: true });
         } catch {
           this.#adminKey = null;
         }
@@ -212,8 +212,16 @@ export class GeminiProxyLauncher {
     adminKey: string | null,
   ) {
     const key = adminKey?.trim() || null;
-    if (key && !this.#cipher?.canPersist()) return yield* Effect.die(new Error("Secure storage is unavailable."));
-    const sealed = key && this.#cipher ? this.#cipher.encrypt(key).toString("base64") : null;
+    const cipher = this.#cipher;
+    const sealed =
+      key && cipher
+        ? yield* Effect.try({
+            try: () => cipher.encrypt(key).toString("base64"),
+            catch: (cause) => new GeminiProxyFailure({ cause }),
+          })
+        : null;
+    if (key && !sealed) return yield* new GeminiProxyFailure({ cause: new Error("No secure storage.") });
+    if (key) registerSecretValue(key, { allowShort: true });
     yield* this.#adminKeyFile.set({ sealed });
     this.#adminKey = key;
     return yield* this.status();
@@ -265,7 +273,7 @@ export class GeminiProxyLauncher {
   });
 
   readonly stop = Effect.fn("GeminiProxy.stop")(function* (this: GeminiProxyLauncher) {
-    yield* this.#starts.withPermit(Effect.sync(() => this.#stopOwn()));
+    yield* this.#starts.withPermit(Effect.promise(() => this.#stopOwn()));
     return yield* this.status();
   });
 
@@ -280,14 +288,23 @@ export class GeminiProxyLauncher {
   });
 
   dispose(): void {
-    this.#stopOwn();
+    void this.#stopOwn();
   }
 
-  #stopOwn(): void {
+  #stopOwn(): Promise<void> {
     const child = this.#child;
     this.#child = null;
-    if (child) stopProcessTree(child);
     this.#state = this.#settings.get().folder.trim() ? "stopped" : "off";
+    if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+    const exited = new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, STOP_GRACE_MS);
+      child.once("exit", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+    stopProcessTree(child);
+    return exited;
   }
 
   #restart() {
@@ -297,7 +314,7 @@ export class GeminiProxyLauncher {
         this.#state = "off";
         return this.#status();
       }
-      if (this.#child) this.#stopOwn();
+      if (this.#child) yield* Effect.promise(() => this.#stopOwn());
       else if (yield* this.#isHealthy()) {
         this.#state = "running";
         return this.#status();

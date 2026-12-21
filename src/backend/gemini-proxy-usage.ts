@@ -95,10 +95,15 @@ export function geminiProxyUsageUrl(baseUrl: string): string | null {
   return url.toString();
 }
 
+export function geminiProxyOrigin(url: string): string | null {
+  const parsed = URL.parse(url);
+  if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) return null;
+  return parsed.origin;
+}
+
 export function geminiProxyAdminStatusUrl(baseUrl: string): string | null {
-  const url = URL.parse(baseUrl);
-  if (!url || (url.protocol !== "http:" && url.protocol !== "https:")) return null;
-  return `${url.origin}/admin/status.json`;
+  const origin = geminiProxyOrigin(baseUrl);
+  return origin ? `${origin}/admin/status.json` : null;
 }
 
 function readJson(fetchUsage: GeminiUsageFetch, endpoint: string, headers: Record<string, string>) {
