@@ -581,6 +581,7 @@ import { OWNER_PIN_KEY, SidebarPinStore } from "./sidebar-pin-store";
 import { SignInRelayClient } from "./sign-in-relay-client";
 import { agentPrintedLink, SignInRelayHost } from "./sign-in-relay-host";
 import { type GitHubRouteIssue, SignalIngress } from "./signal-ingress";
+import { SkillCurator } from "./skill-curator";
 import { SkillLearningPreferenceStore } from "./skill-learning-preference-store";
 import { SkillMarketplaceService } from "./skill-marketplace-service";
 import { SLACK_DEV_CALLBACK_PATH, startSlackDevCallbackServer } from "./slack-dev-callback-server";
@@ -689,6 +690,7 @@ const PUSH_NOTIFICATION_FILE = "openbot-push-notifications-v1.json";
 const BUSY_MESSAGE_MODE_PREFERENCE_FILE = "openbot-busy-message-mode-v1.json";
 const GEMINI_PROXY_PREFERENCE_FILE = "openbot-gemini-proxy-v1.json";
 const GEMINI_PROXY_ADMIN_KEY_FILE = "openbot-gemini-proxy-admin-v1.json";
+const LEARNED_SKILLS_FILE = "openbot-learned-skills-v1.json";
 const AGENT_DEFAULTS_PREFERENCE_FILE = "openbot-agent-defaults-v1.json";
 const AGENT_MEMORY_LIMIT_PREFERENCE_FILE = "openbot-agent-memory-limit-v1.json";
 const MEMORY_REVIEW_PREFERENCE_FILE = "openbot-memory-review-v1.json";
@@ -928,6 +930,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   notificationPreference: NotificationPreferenceStore;
   busyMessageMode: BusyMessageModePreferenceStore;
   geminiProxy: GeminiProxyLauncher;
+  skillCurator: SkillCurator;
   agentDefaults: AgentDefaultsPreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
@@ -2018,6 +2021,12 @@ export async function createApplicationServices({
       dataDir: join(app.getPath("userData"), "gemini-proxy"),
     },
   });
+  const skillCurator: SkillCurator = new SkillCurator({
+    path: join(app.getPath("userData"), LEARNED_SKILLS_FILE),
+    skills: () => skills,
+    lastLoad: (agentId, slug) => store.database.usage.lastSkillLoad(agentId, slug),
+    enabled: () => skillLearning.get().mode !== "off",
+  });
   const agentMemoryLimit = new AgentMemoryLimitPreferenceStore(
     join(app.getPath("userData"), AGENT_MEMORY_LIMIT_PREFERENCE_FILE),
   );
@@ -2142,6 +2151,7 @@ export async function createApplicationServices({
       notificationPreference.load(),
       busyMessageMode.load(),
       geminiProxy.load(),
+      skillCurator.load(),
       agentMemoryLimit.load(),
       agentNotificationLevels.load(),
       notificationRules.load(),
@@ -3033,7 +3043,7 @@ export async function createApplicationServices({
       reviewed: (agentId, through) => userBrowsing.reviewed(agentId, through),
       forgetAgent: (agentId) => userBrowsing.forgetAgent(agentId),
     },
-    skillLearner: () => localSkillLearner(skills),
+    skillLearner: () => skillCurator.watch(localSkillLearner(skills)),
     responseStyle: () => serverPersonality.responseStyle(),
     sharedInstructions: () => serverSharedInstructions.get(),
     timezone: () => serverTimezone.effective(),
@@ -6020,6 +6030,7 @@ export async function createApplicationServices({
     notificationPreference,
     busyMessageMode,
     geminiProxy,
+    skillCurator,
     agentDefaults,
     agentMemoryLimit: agentMemoryLimitSetting,
     memoryReview,

@@ -2237,6 +2237,8 @@ if (!hasSingleInstanceLock) {
       powerMonitor.on("resume", () => routineWake.resume());
       teardown.push(0, "routine wake", () => routineWake.dispose());
       teardown.push(0, "gemini proxy", () => built.geminiProxy.dispose());
+      teardown.push(0, "skill curator", () => built.skillCurator.dispose());
+      built.skillCurator.start();
       void runCauseEffect(built.geminiProxy.startAtLaunch()).catch((error) => {
         logger.warn("Unable to start the Gemini proxy:", toLogValue(error));
       });

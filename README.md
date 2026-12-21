@@ -805,14 +805,14 @@ Installed builds check GitHub Releases for updates and expose download/restart c
 popover. Release signing secrets and the complete procedure are documented in
 [docs/RELEASING.md](docs/RELEASING.md).
 
-## Planned: self-improvement from Hermes
+## Skill reviews and curation
 
-These ideas come from [Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT). OpenBot does not have them yet.
+When skill learning is on, OpenBot also reviews a chat after 10 tool steps, not only after the set number
+of turns. The review corrects a skill that covers the task before it creates a new one.
 
-- Start a skill review after a number of tool steps, not only after a number of turns.
-- A skill curator that marks unused skills as stale, archives them without deletion and, optionally, merges duplicates.
-- Correct an existing skill before it creates a new one, and do not save temporary errors as rules.
-- A `/learn` command that makes a skill from a folder, a link or the work just done.
+- `/learn <folder, link or description>`: the agent makes or corrects a skill. With no text, it uses the work just done.
+- `/curate`: the agent merges skills that overlap and turns off the copies. It does not delete them.
+- Once a day, OpenBot turns off a skill that a review created and that was not used for 30 days. You can turn it on again.
 
 ## Contributing
 
