@@ -2011,6 +2011,12 @@ export async function createApplicationServices({
     path: join(app.getPath("userData"), GEMINI_PROXY_PREFERENCE_FILE),
     adminKeyPath: join(app.getPath("userData"), GEMINI_PROXY_ADMIN_KEY_FILE),
     cipher: safeStorageCipher("error.app.secretStorageUnavailable"),
+    bundle: {
+      sourceDir: app.isPackaged
+        ? join(process.resourcesPath, "gemini-proxy")
+        : join(app.getAppPath(), "services", "gemini-proxy"),
+      dataDir: join(app.getPath("userData"), "gemini-proxy"),
+    },
   });
   const agentMemoryLimit = new AgentMemoryLimitPreferenceStore(
     join(app.getPath("userData"), AGENT_MEMORY_LIMIT_PREFERENCE_FILE),

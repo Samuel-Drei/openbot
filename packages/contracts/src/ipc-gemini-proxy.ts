@@ -29,6 +29,7 @@ export interface GeminiProxyAccount {
 
 export interface GeminiProxyStatus {
   settings: GeminiProxySettings;
+  bundled: boolean;
   state: GeminiProxyState;
   startedByOpenBot: boolean;
   hasAdminKey: boolean;
@@ -91,6 +92,7 @@ export function isGeminiProxyStatus(value: unknown): value is GeminiProxyStatus 
   return (
     isDynamicRecord(value) &&
     isGeminiProxySettings(value.settings) &&
+    typeof value.bundled === "boolean" &&
     isOneOf(GEMINI_PROXY_STATES, value.state) &&
     typeof value.startedByOpenBot === "boolean" &&
     typeof value.hasAdminKey === "boolean" &&

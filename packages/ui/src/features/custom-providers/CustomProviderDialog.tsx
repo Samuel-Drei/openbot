@@ -38,6 +38,7 @@ import {
   Text,
   X,
 } from "@openbot/ui";
+import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, createStore, Match, onSettled, Show, Switch, untrack } from "solid-js";
 import { createScrollFades } from "../../components/createScrollFades";
 import { REASONING_LABEL } from "../../components/ProviderModelPicker";
@@ -125,6 +126,7 @@ interface CustomProviderDialogProps {
   onSubmit: (value: SaveCustomProviderInput) => void;
   onCancel: () => void;
   onBack?: (() => void) | undefined;
+  renderExtra?: (() => JSX.Element) | undefined;
 }
 
 export function CustomProviderDialog(props: CustomProviderDialogProps) {
@@ -502,333 +504,340 @@ export function CustomProviderDialog(props: CustomProviderDialogProps) {
               </IconButton>
             </header>
 
-            <form
-              class="custom-provider-body"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit();
-              }}
-            >
-              <div class={["custom-provider-form", fades.classes()]} ref={fades.bind} onScroll={fades.measure}>
-                <div class="custom-provider-fields">
-                  <Field
-                    label={t("customProvider.field.providerId")}
-                    description={t("customProvider.field.providerIdHint")}
-                    error={shown()?.providerId}
-                    required
-                  >
-                    <Input
-                      value={draft.providerId}
-                      onValueChange={(value) =>
-                        setDraft((state) => {
-                          state.providerId = value;
-                        })
-                      }
-                      placeholder={PROVIDER_ID_PLACEHOLDER}
-                      autocomplete="off"
-                      spellcheck={false}
-                      maxlength={INPUT_LIMITS.identifier}
-                      disabled={busy() || Boolean(props.providerIdLocked)}
-                    />
-                  </Field>
+            <div class={["custom-provider-stack", { "custom-provider-stack-extended": Boolean(props.renderExtra) }]}>
+              <form
+                class="custom-provider-body"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submit();
+                }}
+              >
+                <div class={["custom-provider-form", fades.classes()]} ref={fades.bind} onScroll={fades.measure}>
+                  <div class="custom-provider-fields">
+                    <Field
+                      label={t("customProvider.field.providerId")}
+                      description={t("customProvider.field.providerIdHint")}
+                      error={shown()?.providerId}
+                      required
+                    >
+                      <Input
+                        value={draft.providerId}
+                        onValueChange={(value) =>
+                          setDraft((state) => {
+                            state.providerId = value;
+                          })
+                        }
+                        placeholder={PROVIDER_ID_PLACEHOLDER}
+                        autocomplete="off"
+                        spellcheck={false}
+                        maxlength={INPUT_LIMITS.identifier}
+                        disabled={busy() || Boolean(props.providerIdLocked)}
+                      />
+                    </Field>
 
-                  <Field label={t("customProvider.field.displayName")} error={shown()?.displayName} required>
-                    <Input
-                      value={draft.displayName}
-                      onValueChange={(value) =>
-                        setDraft((state) => {
-                          state.displayName = value;
-                        })
-                      }
-                      placeholder={t("customProvider.field.displayNamePlaceholder")}
-                      maxlength={INPUT_LIMITS.agentName}
-                      disabled={busy()}
-                    />
-                  </Field>
+                    <Field label={t("customProvider.field.displayName")} error={shown()?.displayName} required>
+                      <Input
+                        value={draft.displayName}
+                        onValueChange={(value) =>
+                          setDraft((state) => {
+                            state.displayName = value;
+                          })
+                        }
+                        placeholder={t("customProvider.field.displayNamePlaceholder")}
+                        maxlength={INPUT_LIMITS.agentName}
+                        disabled={busy()}
+                      />
+                    </Field>
 
-                  <Field label={t("customProvider.field.baseUrl")} error={shown()?.baseUrl} required>
-                    <Input
-                      value={draft.baseUrl}
-                      onValueChange={(value) =>
-                        setDraft((state) => {
-                          state.baseUrl = value;
-                        })
-                      }
-                      placeholder={BASE_URL_PLACEHOLDER}
-                      inputmode="url"
-                      autocomplete="off"
-                      spellcheck={false}
-                      maxlength={CUSTOM_PROVIDER_LIMITS.baseUrl}
-                      disabled={busy()}
-                    />
-                  </Field>
+                    <Field label={t("customProvider.field.baseUrl")} error={shown()?.baseUrl} required>
+                      <Input
+                        value={draft.baseUrl}
+                        onValueChange={(value) =>
+                          setDraft((state) => {
+                            state.baseUrl = value;
+                          })
+                        }
+                        placeholder={BASE_URL_PLACEHOLDER}
+                        inputmode="url"
+                        autocomplete="off"
+                        spellcheck={false}
+                        maxlength={CUSTOM_PROVIDER_LIMITS.baseUrl}
+                        disabled={busy()}
+                      />
+                    </Field>
 
-                  <Show when={props.harnesses}>
-                    {(choices) => (
-                      <Field
-                        label={t("customProvider.field.harness")}
-                        description={t("customProvider.field.harnessHint")}
-                        error={props.harnessError || undefined}
-                      >
-                        <Select<CustomProviderHarness>
-                          options={choices()
-                            .filter(
-                              (choice) =>
-                                choice.ready ||
-                                choice.id === harness() ||
-                                (props.onDownloadHarness && harnessDownload(choice)),
-                            )
-                            .map((choice) => choice.id)}
-                          value={harness()}
-                          onChange={(next) => {
-                            const chosen = next ?? harness();
-                            setDraft((state) => {
-                              state.harness = chosen;
-                            });
-                            if (startsDownload(harnessDownload(choiceOf(chosen)))) props.onDownloadHarness?.(chosen);
-                          }}
-                          disabled={busy()}
-                          placement="bottom-start"
-                          itemComponent={(itemProps) => (
-                            <SelectItem
-                              item={itemProps.item}
-                              class="custom-provider-harness-item"
-                              data-action={harnessDownload(choiceOf(itemProps.item.rawValue)) ? "" : undefined}
-                            >
-                              <HarnessLabel harness={itemProps.item.rawValue} />
-                              <Show when={harnessDownload(choiceOf(itemProps.item.rawValue))}>
-                                {(phase) => (
-                                  <Show
-                                    when={startsDownload(phase())}
-                                    fallback={
-                                      <Text tone="muted" variant="caption" class="custom-provider-harness-action">
-                                        {downloadText(phase(), choiceOf(itemProps.item.rawValue).runtime?.progress)}
-                                      </Text>
-                                    }
-                                  >
-                                    <span
-                                      class={buttonVariants({
-                                        variant: "default",
-                                        size: "xs",
-                                        class: "custom-provider-harness-action custom-provider-harness-button",
-                                      })}
+                    <Show when={props.harnesses}>
+                      {(choices) => (
+                        <Field
+                          label={t("customProvider.field.harness")}
+                          description={t("customProvider.field.harnessHint")}
+                          error={props.harnessError || undefined}
+                        >
+                          <Select<CustomProviderHarness>
+                            options={choices()
+                              .filter(
+                                (choice) =>
+                                  choice.ready ||
+                                  choice.id === harness() ||
+                                  (props.onDownloadHarness && harnessDownload(choice)),
+                              )
+                              .map((choice) => choice.id)}
+                            value={harness()}
+                            onChange={(next) => {
+                              const chosen = next ?? harness();
+                              setDraft((state) => {
+                                state.harness = chosen;
+                              });
+                              if (startsDownload(harnessDownload(choiceOf(chosen)))) props.onDownloadHarness?.(chosen);
+                            }}
+                            disabled={busy()}
+                            placement="bottom-start"
+                            itemComponent={(itemProps) => (
+                              <SelectItem
+                                item={itemProps.item}
+                                class="custom-provider-harness-item"
+                                data-action={harnessDownload(choiceOf(itemProps.item.rawValue)) ? "" : undefined}
+                              >
+                                <HarnessLabel harness={itemProps.item.rawValue} />
+                                <Show when={harnessDownload(choiceOf(itemProps.item.rawValue))}>
+                                  {(phase) => (
+                                    <Show
+                                      when={startsDownload(phase())}
+                                      fallback={
+                                        <Text tone="muted" variant="caption" class="custom-provider-harness-action">
+                                          {downloadText(phase(), choiceOf(itemProps.item.rawValue).runtime?.progress)}
+                                        </Text>
+                                      }
                                     >
-                                      <Show when={phase() === "not-downloaded"}>
-                                        <Download aria-hidden="true" />
-                                      </Show>
-                                      {downloadText(phase(), null)}
-                                    </span>
-                                  </Show>
-                                )}
-                              </Show>
-                            </SelectItem>
-                          )}
-                        >
-                          <SelectTrigger size="sm" aria-label={t("customProvider.field.harness")}>
-                            <SelectValue<CustomProviderHarness> class="custom-provider-harness-value">
-                              {(state) => (
-                                <>
-                                  <HarnessLabel harness={state.selectedOption()} />
-                                  <Show when={downloading(state.selectedOption())}>
-                                    {(phase) => (
-                                      <span class="custom-provider-harness-progress">
-                                        <Spinner size="sm" />
-                                        {downloadText(phase(), choiceOf(state.selectedOption()).runtime?.progress)}
+                                      <span
+                                        class={buttonVariants({
+                                          variant: "default",
+                                          size: "xs",
+                                          class: "custom-provider-harness-action custom-provider-harness-button",
+                                        })}
+                                      >
+                                        <Show when={phase() === "not-downloaded"}>
+                                          <Download aria-hidden="true" />
+                                        </Show>
+                                        {downloadText(phase(), null)}
                                       </span>
-                                    )}
-                                  </Show>
-                                </>
-                              )}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent mount={mount()} />
-                        </Select>
-                      </Field>
-                    )}
-                  </Show>
-
-                  <Field
-                    label={t("customProvider.field.apiKey")}
-                    description={
-                      props.apiKeyKept ? t("customProvider.field.apiKeyKeptHint") : t("customProvider.field.apiKeyHint")
-                    }
-                    error={shown()?.apiKey}
-                  >
-                    <Input
-                      type="password"
-                      value={draft.apiKey}
-                      onValueChange={(value) =>
-                        setDraft((state) => {
-                          state.apiKey = value;
-                        })
-                      }
-                      autocomplete="off"
-                      spellcheck={false}
-                      maxlength={CUSTOM_PROVIDER_LIMITS.apiKey}
-                      disabled={busy()}
-                    />
-                  </Field>
-                </div>
-
-                <RepeatableRows
-                  label={t("customProvider.models")}
-                  removeLabel={(number) => t("customProvider.model.remove", { number })}
-                  addLabel={t("customProvider.model.add")}
-                  columns={modelColumns()}
-                  rows={draft.models}
-                  limit={CUSTOM_PROVIDER_LIMITS.models}
-                  busy={busy()}
-                  sectionError={shown()?.models}
-                  rowError={(index) => shown()?.modelRows[index]}
-                  table={modelsTable()}
-                  onAdd={() =>
-                    setDraft((state) => {
-                      state.models.push({ id: "", name: "" });
-                    })
-                  }
-                  onRemove={(index) =>
-                    setDraft((state) => {
-                      state.models.splice(index, 1);
-                    })
-                  }
-                  action={
-                    <Show when={props.onDiscoverModels}>
-                      {(discover) => (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          class="custom-provider-discover"
-                          disabled={busy() || !draft.baseUrl.trim() || discovery().status === "loading"}
-                          onClick={() => {
-                            fillNextList = true;
-                            setAskedEndpoint(endpointKey());
-                            discover()(customProviderEndpoint(draft));
-                          }}
-                        >
-                          <RefreshCw />
-                          {discovery().status === "idle"
-                            ? t("customProvider.discovery.find")
-                            : t("customProvider.discovery.refresh")}
-                        </Button>
+                                    </Show>
+                                  )}
+                                </Show>
+                              </SelectItem>
+                            )}
+                          >
+                            <SelectTrigger size="sm" aria-label={t("customProvider.field.harness")}>
+                              <SelectValue<CustomProviderHarness> class="custom-provider-harness-value">
+                                {(state) => (
+                                  <>
+                                    <HarnessLabel harness={state.selectedOption()} />
+                                    <Show when={downloading(state.selectedOption())}>
+                                      {(phase) => (
+                                        <span class="custom-provider-harness-progress">
+                                          <Spinner size="sm" />
+                                          {downloadText(phase(), choiceOf(state.selectedOption()).runtime?.progress)}
+                                        </span>
+                                      )}
+                                    </Show>
+                                  </>
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent mount={mount()} />
+                          </Select>
+                        </Field>
                       )}
                     </Show>
-                  }
-                >
-                  <Switch>
-                    <Match when={discovery().status === "loading"}>
-                      <div class="custom-provider-discovery-status" role="status">
-                        <Spinner size="sm" />
-                        <Text tone="muted" variant="caption">
-                          {t("customProvider.discovery.loading", { url: draft.baseUrl.trim() })}
-                        </Text>
-                      </div>
-                    </Match>
-                    <Match when={discoveryFailed()}>
-                      {(message) => (
-                        <Text class="custom-provider-rows-error" tone="danger" variant="caption" role="alert">
-                          {message()}
-                        </Text>
-                      )}
-                    </Match>
-                    <Match when={discovered()}>
-                      {(models) => (
-                        <Show
-                          when={models().length > 0}
-                          fallback={
-                            <Text tone="muted" variant="caption" role="status">
-                              {t("customProvider.discovery.empty")}
-                            </Text>
-                          }
-                        >
-                          <Text tone="muted" variant="caption" role="status">
-                            {t("customProvider.discovery.found", { count: models().length })}
+
+                    <Field
+                      label={t("customProvider.field.apiKey")}
+                      description={
+                        props.apiKeyKept
+                          ? t("customProvider.field.apiKeyKeptHint")
+                          : t("customProvider.field.apiKeyHint")
+                      }
+                      error={shown()?.apiKey}
+                    >
+                      <Input
+                        type="password"
+                        value={draft.apiKey}
+                        onValueChange={(value) =>
+                          setDraft((state) => {
+                            state.apiKey = value;
+                          })
+                        }
+                        autocomplete="off"
+                        spellcheck={false}
+                        maxlength={CUSTOM_PROVIDER_LIMITS.apiKey}
+                        disabled={busy()}
+                      />
+                    </Field>
+                  </div>
+
+                  <RepeatableRows
+                    label={t("customProvider.models")}
+                    removeLabel={(number) => t("customProvider.model.remove", { number })}
+                    addLabel={t("customProvider.model.add")}
+                    columns={modelColumns()}
+                    rows={draft.models}
+                    limit={CUSTOM_PROVIDER_LIMITS.models}
+                    busy={busy()}
+                    sectionError={shown()?.models}
+                    rowError={(index) => shown()?.modelRows[index]}
+                    table={modelsTable()}
+                    onAdd={() =>
+                      setDraft((state) => {
+                        state.models.push({ id: "", name: "" });
+                      })
+                    }
+                    onRemove={(index) =>
+                      setDraft((state) => {
+                        state.models.splice(index, 1);
+                      })
+                    }
+                    action={
+                      <Show when={props.onDiscoverModels}>
+                        {(discover) => (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            class="custom-provider-discover"
+                            disabled={busy() || !draft.baseUrl.trim() || discovery().status === "loading"}
+                            onClick={() => {
+                              fillNextList = true;
+                              setAskedEndpoint(endpointKey());
+                              discover()(customProviderEndpoint(draft));
+                            }}
+                          >
+                            <RefreshCw />
+                            {discovery().status === "idle"
+                              ? t("customProvider.discovery.find")
+                              : t("customProvider.discovery.refresh")}
+                          </Button>
+                        )}
+                      </Show>
+                    }
+                  >
+                    <Switch>
+                      <Match when={discovery().status === "loading"}>
+                        <div class="custom-provider-discovery-status" role="status">
+                          <Spinner size="sm" />
+                          <Text tone="muted" variant="caption">
+                            {t("customProvider.discovery.loading", { url: draft.baseUrl.trim() })}
                           </Text>
-                          <Show when={unlisted().length > 0 ? unlisted() : undefined}>
-                            {(ids) => (
-                              <div class="custom-provider-discovery-status">
-                                <Text tone="muted" variant="caption">
-                                  {t("customProvider.discovery.unlisted", {
-                                    count: ids().length,
-                                    names: unlistedNames(ids()),
-                                  })}
-                                </Text>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="xs"
-                                  disabled={busy()}
-                                  onClick={() => removeUnlisted(ids())}
-                                >
-                                  {t("customProvider.discovery.removeUnlisted", { count: ids().length })}
-                                </Button>
-                              </div>
-                            )}
-                          </Show>
+                        </div>
+                      </Match>
+                      <Match when={discoveryFailed()}>
+                        {(message) => (
+                          <Text class="custom-provider-rows-error" tone="danger" variant="caption" role="alert">
+                            {message()}
+                          </Text>
+                        )}
+                      </Match>
+                      <Match when={discovered()}>
+                        {(models) => (
                           <Show
-                            when={
-                              props.contextWindows &&
-                              draft.models.some((row) =>
-                                models().some((model) => model.id === row.id.trim() && holdsFoundValues(row, model)),
-                              )
+                            when={models().length > 0}
+                            fallback={
+                              <Text tone="muted" variant="caption" role="status">
+                                {t("customProvider.discovery.empty")}
+                              </Text>
                             }
                           >
-                            <Text tone="muted" variant="caption">
-                              {t("customProvider.model.foundValuesHint")}
+                            <Text tone="muted" variant="caption" role="status">
+                              {t("customProvider.discovery.found", { count: models().length })}
                             </Text>
+                            <Show when={unlisted().length > 0 ? unlisted() : undefined}>
+                              {(ids) => (
+                                <div class="custom-provider-discovery-status">
+                                  <Text tone="muted" variant="caption">
+                                    {t("customProvider.discovery.unlisted", {
+                                      count: ids().length,
+                                      names: unlistedNames(ids()),
+                                    })}
+                                  </Text>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    disabled={busy()}
+                                    onClick={() => removeUnlisted(ids())}
+                                  >
+                                    {t("customProvider.discovery.removeUnlisted", { count: ids().length })}
+                                  </Button>
+                                </div>
+                              )}
+                            </Show>
+                            <Show
+                              when={
+                                props.contextWindows &&
+                                draft.models.some((row) =>
+                                  models().some((model) => model.id === row.id.trim() && holdsFoundValues(row, model)),
+                                )
+                              }
+                            >
+                              <Text tone="muted" variant="caption">
+                                {t("customProvider.model.foundValuesHint")}
+                              </Text>
+                            </Show>
+                            <FoundModelPicker
+                              models={models()}
+                              listed={listed}
+                              full={full()}
+                              busy={busy()}
+                              open={picking()}
+                              mount={mount()}
+                              onOpenChange={setPicking}
+                              onToggle={toggleModel}
+                              onToggleAll={toggleModels}
+                            />
                           </Show>
-                          <FoundModelPicker
-                            models={models()}
-                            listed={listed}
-                            full={full()}
-                            busy={busy()}
-                            open={picking()}
-                            mount={mount()}
-                            onOpenChange={setPicking}
-                            onToggle={toggleModel}
-                            onToggleAll={toggleModels}
-                          />
-                        </Show>
-                      )}
-                    </Match>
-                  </Switch>
-                </RepeatableRows>
+                        )}
+                      </Match>
+                    </Switch>
+                  </RepeatableRows>
 
-                <RepeatableRows
-                  label={t("customProvider.headers")}
-                  removeLabel={(number) => t("customProvider.header.remove", { number })}
-                  addLabel={t("customProvider.header.add")}
-                  columns={headerColumns}
-                  rows={draft.headers}
-                  limit={CUSTOM_PROVIDER_LIMITS.headers}
-                  busy={busy()}
-                  rowError={(index) => shown()?.headerRows[index]}
-                  onAdd={() =>
-                    setDraft((state) => {
-                      state.headers.push({ name: "", value: "" });
-                    })
-                  }
-                  onRemove={(index) =>
-                    setDraft((state) => {
-                      state.headers.splice(index, 1);
-                    })
-                  }
-                />
-              </div>
+                  <RepeatableRows
+                    label={t("customProvider.headers")}
+                    removeLabel={(number) => t("customProvider.header.remove", { number })}
+                    addLabel={t("customProvider.header.add")}
+                    columns={headerColumns}
+                    rows={draft.headers}
+                    limit={CUSTOM_PROVIDER_LIMITS.headers}
+                    busy={busy()}
+                    rowError={(index) => shown()?.headerRows[index]}
+                    onAdd={() =>
+                      setDraft((state) => {
+                        state.headers.push({ name: "", value: "" });
+                      })
+                    }
+                    onRemove={(index) =>
+                      setDraft((state) => {
+                        state.headers.splice(index, 1);
+                      })
+                    }
+                  />
+                </div>
 
-              <footer class="custom-provider-actions">
-                <Show when={props.submitError}>
-                  {(message) => (
-                    <Text class="custom-provider-submit-error" tone="danger" variant="caption" role="alert">
-                      {message()}
-                    </Text>
-                  )}
-                </Show>
-                <Button type="submit" variant="default" loading={busy()} loadingLabel={t("common.saving")}>
-                  {t("customProvider.submit")}
-                </Button>
-              </footer>
-            </form>
+                <footer class="custom-provider-actions">
+                  <Show when={props.submitError}>
+                    {(message) => (
+                      <Text class="custom-provider-submit-error" tone="danger" variant="caption" role="alert">
+                        {message()}
+                      </Text>
+                    )}
+                  </Show>
+                  <Button type="submit" variant="default" loading={busy()} loadingLabel={t("common.saving")}>
+                    {t("customProvider.submit")}
+                  </Button>
+                </footer>
+              </form>
+              <Show when={props.renderExtra}>
+                {(renderExtra) => <div class="custom-provider-extra">{renderExtra()()}</div>}
+              </Show>
+            </div>
           </Dialog.Content>
         </Dialog.Overlay>
       </Dialog.Portal>

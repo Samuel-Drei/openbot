@@ -601,6 +601,7 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   let geminiProxy: GeminiProxyStatus = {
     settings: { ...DEFAULT_GEMINI_PROXY_SETTINGS },
     state: "off",
+    bundled: false,
     startedByOpenBot: false,
     hasAdminKey: false,
     account: null,

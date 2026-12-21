@@ -47,6 +47,13 @@ asarUnpack:
 extraResources:
   - from: resources/managed-skills
     to: managed-skills
+  - from: services/gemini-proxy
+    to: gemini-proxy
+    filter:
+      - app/**/*
+      - "!**/__pycache__/**"
+      - requirements.txt
+      - LICENSE
   - from: resources/plugin-catalog
     to: plugin-catalog
   - from: resources/agent-import

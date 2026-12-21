@@ -269,7 +269,7 @@ export const messages = defineMessages("customProvider", {
   "customProvider.geminiProxy.description": "OpenBot starts your local Gemini Web proxy and shows whether it runs.",
   "customProvider.geminiProxy.folder": "Proxy folder",
   "customProvider.geminiProxy.folderHint":
-    "The folder of the proxy, with its config.json. Leave it empty to turn this off.",
+    "The folder of an external proxy. Leave it empty to use the proxy that is part of OpenBot. It needs Python 3.11 or later and Git, and the first start installs it.",
   "customProvider.geminiProxy.command": "Start command",
   "customProvider.geminiProxy.url": "Proxy address",
   "customProvider.geminiProxy.startWithApp": "Start with OpenBot",

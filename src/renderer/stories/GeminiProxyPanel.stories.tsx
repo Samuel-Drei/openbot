@@ -54,6 +54,7 @@ export const Running: Story = {
   args: {
     status: {
       settings,
+      bundled: false,
       state: "running",
       startedByOpenBot: true,
       hasAdminKey: true,
@@ -62,12 +63,15 @@ export const Running: Story = {
   },
 };
 export const Stopped: Story = {
-  args: { status: { settings, state: "failed", startedByOpenBot: false, hasAdminKey: true, account: null } },
+  args: {
+    status: { settings, bundled: false, state: "failed", startedByOpenBot: false, hasAdminKey: true, account: null },
+  },
 };
 export const SignedOut: Story = {
   args: {
     status: {
       settings,
+      bundled: false,
       state: "running",
       startedByOpenBot: true,
       hasAdminKey: true,
@@ -79,7 +83,20 @@ export const NotSetUp: Story = {
   args: {
     status: {
       settings: { ...settings, folder: "" },
+      bundled: false,
       state: "off",
+      startedByOpenBot: false,
+      hasAdminKey: false,
+      account: null,
+    },
+  },
+};
+export const BuiltIn: Story = {
+  args: {
+    status: {
+      settings: { ...settings, folder: "" },
+      bundled: true,
+      state: "stopped",
       startedByOpenBot: false,
       hasAdminKey: false,
       account: null,

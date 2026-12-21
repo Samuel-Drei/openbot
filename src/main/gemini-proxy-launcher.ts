@@ -1,4 +1,5 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { win32 } from "node:path";
 import {
   DEFAULT_GEMINI_PROXY_SETTINGS,
@@ -15,6 +16,12 @@ import { isDynamicRecord, isNumber, isString } from "@openbot/contracts/runtime-
 import { createOpenBotLogger, registerSecretValue } from "@openbot/logging";
 import { Duration, Effect, Schema, Semaphore } from "effect";
 import { geminiProxyOrigin, setGeminiProxyAdminKeySource } from "../backend/gemini-proxy-usage";
+import {
+  type GeminiProxyBundle,
+  geminiProxyInstalled,
+  geminiProxyPython,
+  prepareGeminiProxy,
+} from "./gemini-proxy-runtime";
 import { PreferenceStore } from "./preference-file";
 
 const logger = createOpenBotLogger("gemini-proxy");
@@ -102,6 +109,8 @@ export class GeminiProxyLauncher {
   readonly #healthy: GeminiProxyHealthCheck;
   readonly #fetch: GeminiProxyFetch;
   readonly #starts = Semaphore.makeUnsafe(1);
+  readonly #bundle: GeminiProxyBundle | null;
+  #install: AbortController | null = null;
   #child: ChildProcess | null = null;
   #state: GeminiProxyState = "off";
   #account: GeminiProxyAccount | null = null;
@@ -113,6 +122,7 @@ export class GeminiProxyLauncher {
     cipher?: GeminiProxyKeyCipher | null;
     healthy?: GeminiProxyHealthCheck;
     fetch?: GeminiProxyFetch;
+    bundle?: GeminiProxyBundle | null;
   }) {
     this.#settings = new PreferenceStore({
       path: options.path,
@@ -127,6 +137,7 @@ export class GeminiProxyLauncher {
     this.#cipher = options.cipher ?? null;
     this.#healthy = options.healthy ?? checkHealth;
     this.#fetch = options.fetch ?? fetch;
+    this.#bundle = options.bundle ?? null;
     setGeminiProxyAdminKeySource((baseUrl) => this.#adminKeyFor(baseUrl));
   }
 
@@ -151,9 +162,18 @@ export class GeminiProxyLauncher {
     return origin !== null && origin === geminiProxyOrigin(this.#settings.get().url) ? this.#adminKey : null;
   }
 
+  #bundled(): GeminiProxyBundle | null {
+    return this.#settings.get().folder.trim() ? null : this.#bundle;
+  }
+
+  #configured(): boolean {
+    return Boolean(this.#settings.get().folder.trim()) || this.#bundle !== null;
+  }
+
   #status(): GeminiProxyStatus {
     return {
       settings: this.#settings.get(),
+      bundled: this.#bundled() !== null,
       state: this.#state,
       startedByOpenBot: this.#child !== null,
       hasAdminKey: this.#adminKey !== null,
@@ -189,7 +209,7 @@ export class GeminiProxyLauncher {
     if (healthy) {
       this.#state = "running";
       this.#account = yield* this.#readAccount();
-    } else if (!this.#settings.get().folder.trim()) this.#state = "off";
+    } else if (!this.#configured()) this.#state = "off";
     else if (this.#state !== "failed") this.#state = "stopped";
     return this.#status();
   });
@@ -273,13 +293,15 @@ export class GeminiProxyLauncher {
   });
 
   readonly stop = Effect.fn("GeminiProxy.stop")(function* (this: GeminiProxyLauncher) {
+    this.#install?.abort();
     yield* this.#starts.withPermit(Effect.promise(() => this.#stopOwn()));
     return yield* this.status();
   });
 
   readonly startAtLaunch = Effect.fn("GeminiProxy.startAtLaunch")(function* (this: GeminiProxyLauncher) {
     const settings = this.#settings.get();
-    if (!settings.startWithApp || !settings.folder.trim()) return;
+    const bundled = this.#bundled();
+    if (!settings.startWithApp || !this.#configured() || (bundled && !geminiProxyInstalled(bundled))) return;
     if (yield* this.#isHealthy()) {
       this.#state = "running";
       return;
@@ -288,13 +310,14 @@ export class GeminiProxyLauncher {
   });
 
   dispose(): void {
+    this.#install?.abort();
     void this.#stopOwn();
   }
 
   #stopOwn(): Promise<void> {
     const child = this.#child;
     this.#child = null;
-    this.#state = this.#settings.get().folder.trim() ? "stopped" : "off";
+    this.#state = this.#configured() ? "stopped" : "off";
     if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
     const exited = new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, STOP_GRACE_MS);
@@ -310,7 +333,7 @@ export class GeminiProxyLauncher {
   #restart() {
     return Effect.gen({ self: this }, function* () {
       const settings = this.#settings.get();
-      if (!settings.folder.trim()) {
+      if (!this.#configured()) {
         this.#state = "off";
         return this.#status();
       }
@@ -319,7 +342,9 @@ export class GeminiProxyLauncher {
         this.#state = "running";
         return this.#status();
       }
-      const child = this.#spawn(settings);
+      const bundled = this.#bundled();
+      if (bundled && !(yield* this.#prepareBundle(bundled))) return this.#status();
+      const child = bundled ? this.#spawnBundled(bundled, settings) : this.#spawn(settings);
       if (!child) {
         this.#state = "failed";
         return this.#status();
@@ -344,16 +369,81 @@ export class GeminiProxyLauncher {
     });
   }
 
+  #prepareBundle(bundle: GeminiProxyBundle) {
+    return Effect.gen({ self: this }, function* () {
+      const install = new AbortController();
+      this.#install = install;
+      this.#state = "starting";
+      const prepared = yield* Effect.promise(async () => {
+        try {
+          await prepareGeminiProxy(bundle, install.signal);
+          return true;
+        } catch (error) {
+          logger.warn("The Gemini proxy could not be installed.", {
+            message: error instanceof Error ? error.message : String(error),
+          });
+          return false;
+        }
+      });
+      this.#install = null;
+      if (install.signal.aborted) this.#state = "stopped";
+      else if (!prepared) this.#state = "failed";
+      else if (!this.#adminKey) yield* this.#createAdminKey();
+      return prepared && !install.signal.aborted;
+    });
+  }
+
+  #createAdminKey() {
+    return Effect.gen({ self: this }, function* () {
+      const key = randomBytes(24).toString("base64url");
+      registerSecretValue(key, { allowShort: true });
+      this.#adminKey = key;
+      const cipher = this.#cipher;
+      if (!cipher?.canPersist()) return;
+      const sealed = yield* Effect.try({
+        try: () => cipher.encrypt(key).toString("base64"),
+        catch: (cause) => new GeminiProxyFailure({ cause }),
+      });
+      yield* this.#adminKeyFile.set({ sealed });
+    });
+  }
+
+  #spawnBundled(bundle: GeminiProxyBundle, settings: GeminiProxySettings): ChildProcess | null {
+    const port = URL.parse(settings.url)?.port;
+    return this.#watch(() =>
+      spawn(geminiProxyPython(bundle), ["-m", "app"], {
+        cwd: bundle.dataDir,
+        windowsHide: true,
+        detached: process.platform !== "win32",
+        stdio: "ignore",
+        env: {
+          ...process.env,
+          PYTHONPATH: bundle.sourceDir,
+          PYTHONDONTWRITEBYTECODE: "1",
+          ADMIN_PASSWORD: this.#adminKey ?? "",
+          GEMINI_PROXY_HOST: "127.0.0.1",
+          ...(port ? { GEMINI_PROXY_PORT: port } : {}),
+        },
+      }),
+    );
+  }
+
   #spawn(settings: GeminiProxySettings): ChildProcess | null {
-    try {
-      const child = spawn(settings.command, {
+    return this.#watch(() =>
+      spawn(settings.command, {
         cwd: settings.folder,
         shell: true,
         windowsHide: true,
         detached: process.platform !== "win32",
         stdio: "ignore",
         env: process.env,
-      });
+      }),
+    );
+  }
+
+  #watch(launch: () => ChildProcess): ChildProcess | null {
+    try {
+      const child = launch();
       child.once("error", (error) => {
         logger.warn("The Gemini proxy could not start.", { message: error.message });
         if (this.#child === child) {

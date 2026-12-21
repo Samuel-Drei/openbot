@@ -10,6 +10,7 @@ import {
   customProviderOfModel,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   isCustomProviderHarness,
+  isGeminiCustomProviderId,
   type ManagedProviderId,
   type ProviderApiKeyStatus,
   type ProviderRuntimeDownload,
@@ -257,8 +258,8 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
     return provider ? savedCustomProviderDraft(provider, i18n.format) : undefined;
   };
 
-  const [detailOpen, setDetailOpen] = createSignal(false);
-  const geminiProxyShown = () => Boolean(props.localEndpoints) && !detailOpen();
+  const geminiProxy = () =>
+    props.localEndpoints && isGeminiCustomProviderId(editing()?.id) ? () => <GeminiProxyPanel /> : undefined;
 
   return (
     <div class="settings-provider-section">
@@ -303,10 +304,7 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
         onSignInProvider={props.onSignInProvider}
         accountActions={props.accountActions}
         menuMount={props.selectMount}
-        onDetailChange={(detail) => {
-          setDetailOpen(detail !== null);
-          props.onDetailChange?.(detail);
-        }}
+        onDetailChange={props.onDetailChange}
         promptCache={props.promptCache}
         claudeUserSetup={props.claudeUserSetup}
         promptSuggestions={props.promptSuggestions}
@@ -379,6 +377,7 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
           takenProviderIds={customProviders().map((provider) => provider.id)}
           onSubmit={(value) => void host.submit(value)}
           onCancel={host.closeForm}
+          renderExtra={geminiProxy()}
         />
       </Show>
       <Show when={detectedApi()}>
@@ -408,9 +407,6 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
             />
           </>
         )}
-      </Show>
-      <Show when={geminiProxyShown()}>
-        <GeminiProxyPanel />
       </Show>
     </div>
   );

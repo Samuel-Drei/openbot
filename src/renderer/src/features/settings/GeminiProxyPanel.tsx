@@ -128,7 +128,8 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
   const stop = () => void run(() => port().stopGeminiProxy(), t("customProvider.geminiProxy.actionFailed"));
 
   const state = (): GeminiProxyState => status()?.state ?? "off";
-  const configured = () => Boolean(status()?.settings.folder);
+  const bundled = () => status()?.bundled === true;
+  const configured = () => bundled() || Boolean(status()?.settings.folder);
   const running = () => state() === "running" || state() === "starting";
   const startLabel = () =>
     running() ? t("customProvider.geminiProxy.restart") : t("customProvider.geminiProxy.start");
@@ -166,15 +167,17 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
                 onValueChange={(folder) => change({ folder })}
               />
             </Field>
-            <Field label={t("customProvider.geminiProxy.command")}>
-              <Input
-                type="text"
-                size="sm"
-                value={settings().command}
-                disabled={busy()}
-                onValueChange={(command) => change({ command })}
-              />
-            </Field>
+            <Show when={!bundled()}>
+              <Field label={t("customProvider.geminiProxy.command")}>
+                <Input
+                  type="text"
+                  size="sm"
+                  value={settings().command}
+                  disabled={busy()}
+                  onValueChange={(command) => change({ command })}
+                />
+              </Field>
+            </Show>
             <Field label={t("customProvider.geminiProxy.url")}>
               <Input
                 type="text"
@@ -206,38 +209,40 @@ export function GeminiProxyPanel(props: { port?: GeminiProxyPort | undefined }) 
                 </Button>
               </Show>
             </div>
-            <Field
-              label={t("customProvider.geminiProxy.adminKey")}
-              description={
-                hasAdminKey()
-                  ? t("customProvider.geminiProxy.adminKeySaved")
-                  : t("customProvider.geminiProxy.adminKeyHint")
-              }
-            >
-              <Input
-                type="password"
-                size="sm"
-                autocomplete="off"
-                value={adminKey()}
-                disabled={busy()}
-                onValueChange={setAdminKey}
-              />
-            </Field>
-            <div class="settings-gemini-proxy-actions">
-              <Show when={hasAdminKey()}>
-                <Button size="sm" variant="ghost" disabled={busy()} onClick={() => saveAdminKey(null)}>
-                  {t("customProvider.geminiProxy.removeAdminKey")}
-                </Button>
-              </Show>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy() || !adminKey().trim()}
-                onClick={() => saveAdminKey(adminKey())}
+            <Show when={!bundled()}>
+              <Field
+                label={t("customProvider.geminiProxy.adminKey")}
+                description={
+                  hasAdminKey()
+                    ? t("customProvider.geminiProxy.adminKeySaved")
+                    : t("customProvider.geminiProxy.adminKeyHint")
+                }
               >
-                {t("customProvider.geminiProxy.saveAdminKey")}
-              </Button>
-            </div>
+                <Input
+                  type="password"
+                  size="sm"
+                  autocomplete="off"
+                  value={adminKey()}
+                  disabled={busy()}
+                  onValueChange={setAdminKey}
+                />
+              </Field>
+              <div class="settings-gemini-proxy-actions">
+                <Show when={hasAdminKey()}>
+                  <Button size="sm" variant="ghost" disabled={busy()} onClick={() => saveAdminKey(null)}>
+                    {t("customProvider.geminiProxy.removeAdminKey")}
+                  </Button>
+                </Show>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy() || !adminKey().trim()}
+                  onClick={() => saveAdminKey(adminKey())}
+                >
+                  {t("customProvider.geminiProxy.saveAdminKey")}
+                </Button>
+              </div>
+            </Show>
             <Show when={accountText()}>{(text) => <Badge variant={accountVariant()}>{text()}</Badge>}</Show>
             <Field
               label={t("customProvider.geminiProxy.cookies")}
