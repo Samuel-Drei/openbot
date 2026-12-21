@@ -333,6 +333,7 @@ import {
 } from "./external-link-opener";
 import { feedbackFacts, feedbackSender } from "./feedback";
 import { geminiLiveHost } from "./gemini-live-host";
+import { GeminiProxyLauncher } from "./gemini-proxy-launcher";
 import { githubAppConfig } from "./github-connector-config";
 import { GitHubConnectorService } from "./github-connector-service";
 import { GitHubConnectorStore } from "./github-connector-store";
@@ -686,6 +687,7 @@ const INTERFACE_SIZE_PREFERENCE_FILE = "openbot-interface-size-preference-v1.jso
 const NOTIFICATION_PREFERENCE_FILE = "openbot-notification-preference-v1.json";
 const PUSH_NOTIFICATION_FILE = "openbot-push-notifications-v1.json";
 const BUSY_MESSAGE_MODE_PREFERENCE_FILE = "openbot-busy-message-mode-v1.json";
+const GEMINI_PROXY_PREFERENCE_FILE = "openbot-gemini-proxy-v1.json";
 const AGENT_DEFAULTS_PREFERENCE_FILE = "openbot-agent-defaults-v1.json";
 const AGENT_MEMORY_LIMIT_PREFERENCE_FILE = "openbot-agent-memory-limit-v1.json";
 const MEMORY_REVIEW_PREFERENCE_FILE = "openbot-memory-review-v1.json";
@@ -924,6 +926,7 @@ export interface ApplicationServices extends RemoteSessionServices {
   interfaceSize: InterfaceSizeService;
   notificationPreference: NotificationPreferenceStore;
   busyMessageMode: BusyMessageModePreferenceStore;
+  geminiProxy: GeminiProxyLauncher;
   agentDefaults: AgentDefaultsPreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
   memoryReview: MemoryReviewPreferenceStore;
@@ -2003,6 +2006,7 @@ export async function createApplicationServices({
   const busyMessageMode = new BusyMessageModePreferenceStore(
     join(app.getPath("userData"), BUSY_MESSAGE_MODE_PREFERENCE_FILE),
   );
+  const geminiProxy = new GeminiProxyLauncher(join(app.getPath("userData"), GEMINI_PROXY_PREFERENCE_FILE));
   const agentMemoryLimit = new AgentMemoryLimitPreferenceStore(
     join(app.getPath("userData"), AGENT_MEMORY_LIMIT_PREFERENCE_FILE),
   );
@@ -2126,6 +2130,7 @@ export async function createApplicationServices({
       interfaceSize.load(),
       notificationPreference.load(),
       busyMessageMode.load(),
+      geminiProxy.load(),
       agentMemoryLimit.load(),
       agentNotificationLevels.load(),
       notificationRules.load(),
@@ -6003,6 +6008,7 @@ export async function createApplicationServices({
     interfaceSize,
     notificationPreference,
     busyMessageMode,
+    geminiProxy,
     agentDefaults,
     agentMemoryLimit: agentMemoryLimitSetting,
     memoryReview,

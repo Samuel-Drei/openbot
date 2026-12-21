@@ -77,6 +77,7 @@ import {
   type GeminiLiveEvent,
   type GeminiLiveSession,
   type GeminiLiveStatus,
+  type GeminiProxyStatus,
   type GitHubConnectorRepositories,
   type GitHubConnectorStatus,
   type HostedSiteList,
@@ -109,6 +110,7 @@ import {
   isDetectedModelServer,
   isDiscoverModelsResult,
   isElevenLabsSpeechVoice,
+  isGeminiProxyStatus,
   isPlanStartAfterMs,
   isPreferredVoiceLanguages,
   isProviderDetectionSettings,
@@ -270,6 +272,11 @@ export function decodeTelemetryPreference(value: unknown): TelemetryPreference {
 export const decodeApprovalAutomationPreference: (value: unknown) => ApprovalAutomationPreference = guardedDecoder(
   isApprovalAutomationPreference,
   "approval automation preference",
+);
+
+export const decodeGeminiProxyStatus: (value: unknown) => GeminiProxyStatus = guardedDecoder(
+  isGeminiProxyStatus,
+  "Gemini proxy status",
 );
 
 export function decodeBusyMessageModePreference(value: unknown): BusyMessageModePreference {

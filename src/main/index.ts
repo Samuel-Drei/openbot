@@ -865,6 +865,7 @@ function registerIpcHandlers({
   interfaceSize,
   notificationPreference,
   busyMessageMode,
+  geminiProxy,
   agentDefaults,
   agentMemoryLimit,
   memoryReview,
@@ -978,6 +979,7 @@ function registerIpcHandlers({
       analyticsPreferences,
       approvalAutomation,
       busyMessageMode,
+      geminiProxy,
       agentDefaults,
       agentMemoryLimit,
       remoteSessionReuse,
@@ -2234,6 +2236,10 @@ if (!hasSingleInstanceLock) {
       powerMonitor.on("suspend", () => routineWake.suspend());
       powerMonitor.on("resume", () => routineWake.resume());
       teardown.push(0, "routine wake", () => routineWake.dispose());
+      teardown.push(0, "gemini proxy", () => built.geminiProxy.dispose());
+      void runCauseEffect(built.geminiProxy.startAtLaunch()).catch((error) => {
+        logger.warn("Unable to start the Gemini proxy:", toLogValue(error));
+      });
       const keepAwake = new KeepAwake({
         enabled: () => appBehavior.keepAwake,
         onBatteryToo: () => appBehavior.keepAwakeOnBattery,

@@ -32,6 +32,7 @@ import type { ApprovalAutomation } from "../approval-automation-store";
 import type { BusyMessageModePreferenceStore } from "../busy-message-mode-preference-store";
 import type { ExternalLinkOpener, ExternalLinkPreferenceStore } from "../external-link-opener";
 import { feedbackFacts } from "../feedback";
+import type { GeminiProxyLauncher } from "../gemini-proxy-launcher";
 import { listInstalledFonts } from "../installed-fonts";
 import type { InterfaceSizeService } from "../interface-size-service";
 import type { LanguageService } from "../language-service";
@@ -59,6 +60,7 @@ import {
   parseEmailWindowTarget,
   parseExternalDestination,
   parseExternalLinkPreference,
+  parseGeminiProxySettings,
   parseRemoteNetworkRoutePreference,
   parseRemoteSessionReusePreference,
   parseRendererTimingReport,
@@ -125,6 +127,7 @@ export interface AppIpcDependencies {
   analyticsPreferences: AnalyticsPreferenceService;
   approvalAutomation: ApprovalAutomation;
   busyMessageMode: BusyMessageModePreferenceStore;
+  geminiProxy: GeminiProxyLauncher;
   agentDefaults: AgentDefaultsPreferenceStore;
   agentMemoryLimit: AgentMemoryLimitSetting;
   remoteSessionReuse: Pick<RemoteSessionReusePreferenceStore, "get" | "set">;
@@ -164,6 +167,7 @@ export function appIpcHandlers({
   analyticsPreferences,
   approvalAutomation,
   busyMessageMode,
+  geminiProxy,
   agentDefaults,
   agentMemoryLimit,
   remoteSessionReuse,
@@ -245,6 +249,12 @@ export function appIpcHandlers({
       }),
       getApprovalAutomation: handler(() => approvalAutomation.current()),
       getBusyMessageModePreference: handler(() => busyMessageMode.get()),
+      getGeminiProxyStatus: handler(() => runCauseEffect(geminiProxy.status())),
+      setGeminiProxySettings: payloadHandler(parseGeminiProxySettings, (settings) =>
+        runCauseEffect(geminiProxy.saveSettings(settings)),
+      ),
+      startGeminiProxy: handler(() => runCauseEffect(geminiProxy.start())),
+      stopGeminiProxy: handler(() => runCauseEffect(geminiProxy.stop())),
       getAgentDefaults: handler(() => agentDefaults.get()),
       getAgentMemoryLimitPreference: handler(() => agentMemoryLimit.get()),
       getRemoteSessionReusePreference: handler(remoteSessionReuse.get.bind(remoteSessionReuse)),

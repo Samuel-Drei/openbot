@@ -69,6 +69,7 @@ import { ProviderSignInDialogs } from "../../components/ProviderSignInDialogs";
 import type { ProviderConnectionApi } from "../../components/provider-connection-api";
 import { useLayout } from "../../layout";
 import { createCustomProviderHostState } from "../custom-providers/custom-provider-host-state";
+import { GeminiProxyPanel } from "./GeminiProxyPanel";
 import { createProviderClaudeUserSetup, type ProviderClaudeUserSetupSource } from "./provider-claude-user-setup";
 import {
   createProviderContextCompactionSizes,
@@ -256,6 +257,9 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
     return provider ? savedCustomProviderDraft(provider, i18n.format) : undefined;
   };
 
+  const [detailOpen, setDetailOpen] = createSignal(false);
+  const geminiProxyShown = () => Boolean(props.localEndpoints) && !detailOpen();
+
   return (
     <div class="settings-provider-section">
       <ProviderSettingsPage
@@ -299,7 +303,10 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
         onSignInProvider={props.onSignInProvider}
         accountActions={props.accountActions}
         menuMount={props.selectMount}
-        onDetailChange={props.onDetailChange}
+        onDetailChange={(detail) => {
+          setDetailOpen(detail !== null);
+          props.onDetailChange?.(detail);
+        }}
         promptCache={props.promptCache}
         claudeUserSetup={props.claudeUserSetup}
         promptSuggestions={props.promptSuggestions}
@@ -401,6 +408,9 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
             />
           </>
         )}
+      </Show>
+      <Show when={geminiProxyShown()}>
+        <GeminiProxyPanel />
       </Show>
     </div>
   );

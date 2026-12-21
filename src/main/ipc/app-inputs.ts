@@ -28,6 +28,7 @@ import type {
   EmailWindowTarget,
   ExternalDestination,
   ExternalLinkPreference,
+  GeminiProxySettings,
   HostUpdateSettingsChange,
   IdleRestartTarget,
   InstallMarketplaceAgentInput,
@@ -94,6 +95,7 @@ import {
   isDynamicIslandPreference,
   isDynamicIslandPresentation,
   isDynamicIslandPublishWake,
+  isGeminiProxySettings,
   isMemoryReviewInterval,
   isRemoteNetworkRoute,
   isSkillCategory,
@@ -158,6 +160,11 @@ export function parseRendererTimingReport(input: unknown): RendererTimingReport 
     throw new Error("Input delays are not valid.");
   }
   return { ...(workspaceReady ? { workspaceReady } : {}), longTasks, inputs, inputDelaysMs: [...inputDelaysMs] };
+}
+
+export function parseGeminiProxySettings(input: unknown): GeminiProxySettings {
+  if (!isGeminiProxySettings(input)) throw new Error("Gemini proxy settings are invalid.");
+  return { folder: input.folder, command: input.command, url: input.url, startWithApp: input.startWithApp };
 }
 
 export function parseBusyMessageModePreference(input: unknown): BusyMessageModePreference {
