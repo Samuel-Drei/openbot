@@ -938,7 +938,10 @@ export function ProviderModelPicker(props: ProviderModelPickerProps) {
                         <Show when={section.rawValue.name}>
                           <Listbox.Section class="provider-model-group">
                             <Show when={isGeminiCustomModelId(section.rawValue.models[0]?.id)}>
-                              <ProviderLogo provider="antigravity" class="provider-model-group-mark" />
+                              <ProviderLogo
+                                provider="antigravity"
+                                class="provider-model-group-mark provider-model-mark-gemini"
+                              />
                             </Show>
                             {section.rawValue.name}
                           </Listbox.Section>
@@ -1570,7 +1573,7 @@ function ProviderMark(props: { provider: RailId; large?: boolean; gemini?: boole
       when={props.provider !== CUSTOM_RAIL}
       fallback={
         <Show when={props.gemini} fallback={<SlidersHorizontal class={classes()} />}>
-          <ProviderLogo provider="antigravity" class={classes()} />
+          <ProviderLogo provider="antigravity" class={cx(classes(), "provider-model-mark-gemini")} />
         </Show>
       }
     >

@@ -38,6 +38,7 @@
       "!!Shared",
       "!!.worktrees",
       "!!.agents",
+      "!!services/gemini-proxy",
       "!src/renderer/src/vendor",
       "!packages/whatsapp/vendor",
       "!marketplace/production-catalog/bundles"

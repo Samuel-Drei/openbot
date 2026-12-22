@@ -262,6 +262,11 @@ settings cannot perform Google sign-in; use a browser on the host. See
 [Gemini setup and download recovery](docs/architecture/providers.md#gemini) for the required
 layout, the reported IPv6 download failure, and checks that do not change host networking.
 
+The Gemini Web proxy lets a custom provider use your Gemini subscription through your browser cookies.
+It is part of OpenBot (`services/gemini-proxy`). Add a custom provider with the id `gemini` and the
+base URL `http://127.0.0.1:8000/v1`, then edit it: select Start and paste your cookie export. The
+first start installs the proxy and needs Python 3.11 or later and Git.
+
 Cursor uses a Cursor plan or a Cursor API key. OpenBot downloads and pins the Cursor CLI
 (`cursor-agent`) when you select Download on the Cursor row in More providers, and starts it with
 `cursor-agent acp`. Sign in opens Cursor's sign-in page in your browser. You can also set
@@ -799,6 +804,15 @@ image to `ghcr.io/openbot-hub/openbot`.
 Installed builds check GitHub Releases for updates and expose download/restart controls in the account
 popover. Release signing secrets and the complete procedure are documented in
 [docs/RELEASING.md](docs/RELEASING.md).
+
+## Skill reviews and curation
+
+When skill learning is on, OpenBot also reviews a chat after 10 tool steps, not only after the set number
+of turns. The review corrects a skill that covers the task before it creates a new one.
+
+- `/learn <folder, link or description>`: the agent makes or corrects a skill. With no text, it uses the work just done.
+- `/curate`: the agent merges skills that overlap and turns off the copies. It does not delete them.
+- Once a day, OpenBot turns off a skill that a review created and that was not used for 30 days. You can turn it on again.
 
 ## Contributing
 

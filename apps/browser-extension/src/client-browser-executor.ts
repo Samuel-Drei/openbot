@@ -789,6 +789,8 @@ export async function runCommand(command: ClientBrowserCommand, context: Command
         agentControls(id);
         await chrome.tabs.remove(id);
         return result("Closed the tab.", null);
+      default:
+        return command satisfies never;
     }
   } catch (error) {
     if (!(error instanceof DialogBlocks)) throw error;

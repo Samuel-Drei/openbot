@@ -1359,6 +1359,22 @@ try {
     },
   );
 
+  await check("automatic: ten tool steps start a review before the turn count does", async () => {
+    const worker = await createAgent("Stepper");
+    const count = reviews().length;
+    control({ operations: [] });
+    const step: FakeCall = { tool: "search_memories", arguments: { query: "deploy" } };
+    await send(worker.id, `Look nine times. ${calls(...Array.from({ length: 9 }, () => step))}`);
+    await settle();
+    assert.equal(reviews().length, count, "Nine tool steps start no review.");
+    await send(worker.id, `Look once more. ${calls(step)}`);
+    await reviewed(count + 1);
+    await send(worker.id, "Thanks for that.");
+    await settle();
+    assert.equal(reviews().length, count + 1, "The count starts again after the review.");
+    return { reviews: reviews().length - count };
+  });
+
   await check("off: a review does not look for skills", async () => {
     skillLearningMode = "off";
     const quiet = await createAgent("Quiet");

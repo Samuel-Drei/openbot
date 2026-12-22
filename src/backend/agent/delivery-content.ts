@@ -41,6 +41,7 @@ import {
 import { closedQuestionsNote } from "./prompts";
 import { quietRoutineRun, ROUTINE_NO_UPDATE_TOOL, ROUTINE_REPORT_FAILURE_TOOL } from "./routine-quiet-runs";
 import { COMPLETE_ROUTINE_TOOL } from "./routine-tools";
+import { skillCommandPrompt } from "./skill-commands";
 import { pendingSkillSuggestionNote } from "./skill-suggestion";
 
 export function responseAttachmentMessageId(threadId: string, turnId: string, callId: string): string {
@@ -577,8 +578,10 @@ export function deliveryPromptInput(context: DeliveryContext, sources: DeliveryP
     fileHeadings: true,
     tags: fromTeammate ? undefined : sources.tags,
   });
+  const skillCommand = delivery.sender.kind === "user" ? skillCommandPrompt(delivery.text) : null;
   let text =
     sources.executionText ??
+    skillCommand ??
     (voiceMessage ? voiceMessagePrompt(displayText) : displayText || "The user shared attached local files.");
   if (delivery.sender.kind === "user" && delivery.replyToMessageId) {
     const referenced = snapshot.messages.find((message) => message.id === delivery.replyToMessageId);

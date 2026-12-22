@@ -252,6 +252,17 @@ export class AgentUsage {
     return typeof since === "string" ? since : new Date().toISOString();
   }
 
+  lastSkillLoad(agentId: string, skill: string): string | null {
+    const row = databaseRow(
+      this.#core.connection
+        .prepare(
+          "SELECT occurred_at FROM agent_usage_skill_loads WHERE agent_id = ? AND skill = ? ORDER BY occurred_at DESC LIMIT 1",
+        )
+        .get(agentId, skill),
+    );
+    return row ? requiredStringColumn(row, "occurred_at") : null;
+  }
+
   recordSkillLoad(sample: SkillLoadSample): void {
     const cost =
       sample.tokens === null

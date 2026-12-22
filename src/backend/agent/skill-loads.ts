@@ -32,6 +32,10 @@ export function skillLoads(item: unknown, filePaths: readonly unknown[]): SkillL
     const skill = (getString(item, "skill") ?? "").replace(OPENBOT_SKILL_PLUGINS, "");
     return SKILL_NAME.test(skill) || PLUGIN_SKILL_NAME.test(skill) ? [{ skill, path: null }] : [];
   }
+  if (name === "skill") {
+    const skill = getString(getRecord(item, "arguments") ?? {}, "id") ?? "";
+    return SKILL_NAME.test(skill) ? [{ skill, path: null }] : [];
+  }
   const loads = new Map<string, SkillLoad>();
   const add = (skill: string, path: string) => {
     if (SKILL_NAME.test(skill) && !loads.has(skill)) loads.set(skill, { skill, path });

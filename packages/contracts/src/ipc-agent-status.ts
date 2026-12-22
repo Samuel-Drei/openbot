@@ -1,4 +1,5 @@
 import { type AgentProviderId, isAgentProvider } from "./agent-providers";
+import { GEMINI_USAGE_BRAND } from "./gemini-custom-provider";
 import { INPUT_LIMITS } from "./input-limits";
 import { type AgentModelOption, isAgentModelOption } from "./ipc-agent-identity";
 import { isBoundedString, isFiniteNumber, isNullableBoundedString } from "./ipc-bounded-values";
@@ -258,6 +259,13 @@ export interface AccountUsageLimit {
   creditsAvailable?: boolean;
   readFailed?: true;
   readFailedReason?: AccountUsageReadFailedReason;
+  brand?: AccountUsageBrand;
+}
+
+export type AccountUsageBrand = typeof GEMINI_USAGE_BRAND;
+
+export function isAccountUsageBrand(value: unknown): value is AccountUsageBrand {
+  return value === GEMINI_USAGE_BRAND;
 }
 
 export type AccountUsageReadFailedReason = "accountVerification";
@@ -290,7 +298,8 @@ export function isAccountUsage(value: unknown): value is AccountUsage {
         (limit.creditsAvailable === undefined || typeof limit.creditsAvailable === "boolean") &&
         (limit.readFailed === undefined || limit.readFailed === true) &&
         (limit.readFailedReason === undefined ||
-          (limit.readFailed === true && isAccountUsageReadFailedReason(limit.readFailedReason))),
+          (limit.readFailed === true && isAccountUsageReadFailedReason(limit.readFailedReason))) &&
+        (limit.brand === undefined || isAccountUsageBrand(limit.brand)),
     )
   );
 }

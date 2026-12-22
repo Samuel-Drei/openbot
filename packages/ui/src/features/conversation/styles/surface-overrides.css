@@ -82,5 +82,9 @@
   flex: none;
   width: 14px;
   height: 14px;
-  fill: currentColor;
+}
+
+.provider-model-mark.provider-model-mark-gemini,
+.provider-model-group-mark.provider-model-mark-gemini {
+  fill: var(--openbot-provider-antigravity);
 }

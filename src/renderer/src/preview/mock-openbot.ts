@@ -128,6 +128,7 @@ import {
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   DEFAULT_DYNAMIC_ISLAND_PREFERENCE,
   DEFAULT_EXTERNAL_LINK_PREFERENCE,
+  DEFAULT_GEMINI_PROXY_SETTINGS,
   DEFAULT_MACHINE_ALERT_SETTINGS,
   DEFAULT_MEDIA_APPROVAL_CREDITS_SETTING,
   DEFAULT_MEMORY_REVIEW_INTERVAL,
@@ -153,6 +154,7 @@ import {
   type ExternalLinkPreference,
   type FilePreview,
   folderInside,
+  type GeminiProxyStatus,
   type HostedSiteSummary,
   type HostStatus,
   hostAgentMemoryLimit,
@@ -596,6 +598,14 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
   let analyticsPreference = clone<AnalyticsPreference>(options.analyticsPreference ?? { enabled: true });
   let approvalAutomation = clone<ApprovalAutomationPreference>(DEFAULT_APPROVAL_AUTOMATION_PREFERENCE);
   let busyMessageMode: BusyMessageModePreference = { mode: DEFAULT_BUSY_MESSAGE_MODE };
+  let geminiProxy: GeminiProxyStatus = {
+    settings: { ...DEFAULT_GEMINI_PROXY_SETTINGS },
+    state: "off",
+    bundled: false,
+    startedByOpenBot: false,
+    hasAdminKey: false,
+    account: null,
+  };
   let agentDefaults: AgentDefaults = { ...DEFAULT_AGENT_DEFAULTS };
   const emailSendersWithoutAsking = new Set<string>();
   const hostTurnLimits = createMockHostTurnLimits(() => emitAgentEvent({ type: "host-turn-limits-changed" }));
@@ -1611,6 +1621,29 @@ export function createMockOpenBot(options: MockOpenBotOptions = {}): MockOpenBot
       return () => approvalAutomationListeners.delete(listener);
     },
     getBusyMessageModePreference: async () => clone(busyMessageMode),
+    getGeminiProxyStatus: async () => clone(geminiProxy),
+    setGeminiProxySettings: async (settings) => {
+      geminiProxy = { ...geminiProxy, settings: { ...settings }, state: settings.folder ? "stopped" : "off" };
+      return clone(geminiProxy);
+    },
+    startGeminiProxy: async () => {
+      if (geminiProxy.settings.folder) geminiProxy = { ...geminiProxy, state: "running", startedByOpenBot: true };
+      return clone(geminiProxy);
+    },
+    stopGeminiProxy: async () => {
+      geminiProxy = { ...geminiProxy, state: geminiProxy.settings.folder ? "stopped" : "off", startedByOpenBot: false };
+      return clone(geminiProxy);
+    },
+    setGeminiProxyAdminKey: async ({ adminKey }) => {
+      geminiProxy = { ...geminiProxy, hasAdminKey: adminKey !== null };
+      return clone(geminiProxy);
+    },
+    applyGeminiProxyCookies: async () => ({
+      status: clone(geminiProxy),
+      cookieCount: geminiProxy.hasAdminKey ? 1 : null,
+      sessionCookie: geminiProxy.hasAdminKey,
+      error: geminiProxy.hasAdminKey ? null : "noAdminKey",
+    }),
     getAppBehaviorPreference: async () => clone(appBehavior),
     setAppBehaviorPreference: async (change) => {
       appBehavior = { ...appBehavior, ...change };

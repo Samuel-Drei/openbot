@@ -10,6 +10,7 @@ import {
   customProviderOfModel,
   DEFAULT_CUSTOM_PROVIDER_HARNESS,
   isCustomProviderHarness,
+  isGeminiCustomProviderId,
   type ManagedProviderId,
   type ProviderApiKeyStatus,
   type ProviderRuntimeDownload,
@@ -69,6 +70,7 @@ import { ProviderSignInDialogs } from "../../components/ProviderSignInDialogs";
 import type { ProviderConnectionApi } from "../../components/provider-connection-api";
 import { useLayout } from "../../layout";
 import { createCustomProviderHostState } from "../custom-providers/custom-provider-host-state";
+import { GeminiProxyPanel } from "./GeminiProxyPanel";
 import { createProviderClaudeUserSetup, type ProviderClaudeUserSetupSource } from "./provider-claude-user-setup";
 import {
   createProviderContextCompactionSizes,
@@ -256,6 +258,9 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
     return provider ? savedCustomProviderDraft(provider, i18n.format) : undefined;
   };
 
+  const geminiProxy = () =>
+    props.localEndpoints && isGeminiCustomProviderId(editing()?.id) ? () => <GeminiProxyPanel /> : undefined;
+
   return (
     <div class="settings-provider-section">
       <ProviderSettingsPage
@@ -372,6 +377,7 @@ function ProviderSettingsSection(props: ProviderSettingsSectionProps) {
           takenProviderIds={customProviders().map((provider) => provider.id)}
           onSubmit={(value) => void host.submit(value)}
           onCancel={host.closeForm}
+          renderExtra={geminiProxy()}
         />
       </Show>
       <Show when={detectedApi()}>

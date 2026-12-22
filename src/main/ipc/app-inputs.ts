@@ -10,6 +10,7 @@ import type {
   AgentProviderId,
   AppBehaviorPreferenceChange,
   AppFontFamily,
+  ApplyGeminiProxyCookiesInput,
   AvatarColor,
   BrowserDockAction,
   BrowserDockFrame,
@@ -28,6 +29,7 @@ import type {
   EmailWindowTarget,
   ExternalDestination,
   ExternalLinkPreference,
+  GeminiProxySettings,
   HostUpdateSettingsChange,
   IdleRestartTarget,
   InstallMarketplaceAgentInput,
@@ -54,6 +56,7 @@ import type {
   SetAppLogoColorPreferenceInput,
   SetDynamicIslandInteractiveInput,
   SetEnabledSkillInput,
+  SetGeminiProxyAdminKeyInput,
   SubmitMarketplaceAgentInput,
   SubmitSkillInput,
   TelemetryPreference,
@@ -81,6 +84,7 @@ import {
   isAppInterfaceSize,
   isAppLanguage,
   isAppLogoColor,
+  isApplyGeminiProxyCookiesInput,
   isAppThemePaletteId,
   isAvatarColor,
   isBrowserDockAction,
@@ -94,8 +98,10 @@ import {
   isDynamicIslandPreference,
   isDynamicIslandPresentation,
   isDynamicIslandPublishWake,
+  isGeminiProxySettings,
   isMemoryReviewInterval,
   isRemoteNetworkRoute,
+  isSetGeminiProxyAdminKeyInput,
   isSkillCategory,
   LIBRARY_SKILL_DELETE_LIMIT,
   MAC_AUTOMATION_TARGETS,
@@ -158,6 +164,21 @@ export function parseRendererTimingReport(input: unknown): RendererTimingReport 
     throw new Error("Input delays are not valid.");
   }
   return { ...(workspaceReady ? { workspaceReady } : {}), longTasks, inputs, inputDelaysMs: [...inputDelaysMs] };
+}
+
+export function parseGeminiProxySettings(input: unknown): GeminiProxySettings {
+  if (!isGeminiProxySettings(input)) throw new Error("Gemini proxy settings are invalid.");
+  return { folder: input.folder, command: input.command, url: input.url, startWithApp: input.startWithApp };
+}
+
+export function parseSetGeminiProxyAdminKeyInput(input: unknown): SetGeminiProxyAdminKeyInput {
+  if (!isSetGeminiProxyAdminKeyInput(input)) throw new Error("Gemini proxy admin password is invalid.");
+  return { adminKey: input.adminKey };
+}
+
+export function parseApplyGeminiProxyCookiesInput(input: unknown): ApplyGeminiProxyCookiesInput {
+  if (!isApplyGeminiProxyCookiesInput(input)) throw new Error("Gemini proxy cookies are invalid.");
+  return { cookies: input.cookies };
 }
 
 export function parseBusyMessageModePreference(input: unknown): BusyMessageModePreference {

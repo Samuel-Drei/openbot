@@ -484,6 +484,13 @@ import type {
   ExternalLinkFallback,
   ExternalLinkPreference,
 } from "./ipc-external-links";
+import type {
+  ApplyGeminiProxyCookiesInput,
+  GeminiProxyCookieResult,
+  GeminiProxySettings,
+  GeminiProxyStatus,
+  SetGeminiProxyAdminKeyInput,
+} from "./ipc-gemini-proxy";
 import type { GitHubConnectorRepositories, GitHubConnectorStatus } from "./ipc-github-connector";
 import type { GithubSkillSource } from "./ipc-github-skills";
 import type { GlobalShortcutKey, GlobalShortcutStatus } from "./ipc-global-shortcut";
@@ -987,6 +994,14 @@ export const IPC_ENDPOINTS = {
     getApprovalAutomation: request<undefined, ApprovalAutomationPreference>()("app:get-approval-automation"),
     approvalAutomation: event<ApprovalAutomationPreference>()("app:approval-automation"),
     getBusyMessageModePreference: request<undefined, BusyMessageModePreference>()("app:get-busy-message-mode"),
+    getGeminiProxyStatus: request<undefined, GeminiProxyStatus>()("app:get-gemini-proxy-status"),
+    setGeminiProxySettings: request<GeminiProxySettings, GeminiProxyStatus>()("app:set-gemini-proxy-settings"),
+    startGeminiProxy: request<undefined, GeminiProxyStatus>()("app:start-gemini-proxy"),
+    stopGeminiProxy: request<undefined, GeminiProxyStatus>()("app:stop-gemini-proxy"),
+    setGeminiProxyAdminKey: request<SetGeminiProxyAdminKeyInput, GeminiProxyStatus>()("app:set-gemini-proxy-admin-key"),
+    applyGeminiProxyCookies: request<ApplyGeminiProxyCookiesInput, GeminiProxyCookieResult>()(
+      "app:apply-gemini-proxy-cookies",
+    ),
     getAgentDefaults: request<undefined, AgentDefaults>()("app:get-agent-defaults"),
     getAgentMemoryLimitPreference: request<undefined, AgentMemoryLimitPreference>()("app:get-agent-memory-limit"),
     agentMemoryLimitPreference: event<AgentMemoryLimitPreference>()("app:agent-memory-limit"),

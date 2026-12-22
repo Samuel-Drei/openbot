@@ -1,5 +1,5 @@
 import { ProviderLogo } from "@openbot/brand";
-import { agentProviderName, poolsProviderAccounts } from "@openbot/contracts/ipc";
+import { poolsProviderAccounts } from "@openbot/contracts/ipc";
 import { planLimitWindowKind, usagePaceRemainingPercent } from "@openbot/team-client/plan-limits";
 import { Button, ChartArea, Layers, RefreshCw, toast } from "@openbot/ui";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
@@ -20,6 +20,7 @@ type Pace = AccountUsagePaceChoice | undefined;
 
 interface ProviderUsage {
   provider: Row["provider"];
+  logo: Row["logo"];
   rows: Row[];
   reading: Row;
 }
@@ -63,7 +64,7 @@ export function usageRingLayout(rows: readonly Row[], slots: number) {
         row.provider !== provider && (row.remainingPercent ?? 101) < (lowest.remainingPercent ?? 101) ? row : lowest,
       selected,
     );
-    rings.push({ provider, rows: accounts, reading });
+    rings.push({ provider, logo: first.logo, rows: accounts, reading });
   }
   if (rings.length <= slots) return { shown: rings, more: [] };
   const kept = new Set(
@@ -145,7 +146,7 @@ function UsageRing(props: { group: ProviderUsage; pace: Pace; now: number }) {
         </Show>
       </svg>
       <ProviderLogo
-        provider={props.group.provider}
+        provider={props.group.logo}
         class={rings().length > 1 ? "window-rail-usage-logo window-rail-usage-logo-inner" : "window-rail-usage-logo"}
       />
     </>
@@ -346,8 +347,8 @@ function ProviderSection(props: UsageActions & { rows: Row[]; first: Row; now: n
     <section class="usage-rail-section">
       <div class="usage-rail-heading">
         <div class="usage-rail-provider">
-          <ProviderLogo class="account-usage-provider-logo" provider={props.first.provider} />
-          {agentProviderName(props.first.provider)}
+          <ProviderLogo class="account-usage-provider-logo" provider={props.first.logo} />
+          {props.first.providerName}
           <Show when={!multiple() && props.first.accountName}>
             {(name) => (
               <span class="usage-rail-name" title={name()}>

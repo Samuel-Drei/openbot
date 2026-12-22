@@ -41,13 +41,14 @@ import {
   skillWriterPrompt,
   writerCanRevise,
 } from "./skill-learning";
-import { reviewedChat, skillSuggestionMessages, skillSuggestionSaved } from "./skill-suggestion";
+import { reviewedChat, skillSuggestionMessages, skillSuggestionSaved, workSteps } from "./skill-suggestion";
 
 const logger = createOpenBotLogger("memory-review");
 
 const MEMORY_REVIEW_INTERVAL = 20;
 const MEMORY_REVIEW_IDLE_MS = 15 * 60_000;
 const MEMORY_REVIEW_IDLE_TURNS = 3;
+const SKILL_REVIEW_TOOL_STEPS = 10;
 export const MEMORY_REVIEW_MESSAGES = 200;
 
 class MemoryReviewFailed extends Schema.TaggedError<MemoryReviewFailed>()("MemoryReviewFailed", {
@@ -120,7 +121,8 @@ export class MemoryReview {
       return;
     }
     if (counts) conversation.turns += 1;
-    if (conversation.turns >= this.#interval()) yield* this.#start(conversation);
+    const due = conversation.turns >= this.#interval() || (counts && this.#toolStepsDue(conversation));
+    if (due) yield* this.#start(conversation);
     yield* this.#startWaiting();
     yield* this.#startIdle(conversation);
   }).bind(this);
@@ -248,6 +250,16 @@ export class MemoryReview {
 
   #learnsSkills(): boolean {
     return this.#options.skills !== undefined && (this.#options.skillLearning?.() ?? "ask") !== "off";
+  }
+
+  #toolStepsDue(conversation: ReviewedConversation): boolean {
+    if (!this.#learnsSkills()) return false;
+    try {
+      const messages = this.#options.chat(conversation.agentId, conversation.threadId);
+      return workSteps(reviewExcerpt(messages, conversation.cursor)).length >= SKILL_REVIEW_TOOL_STEPS;
+    } catch {
+      return false;
+    }
   }
 
   #off(): boolean {
