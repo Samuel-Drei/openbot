@@ -20,7 +20,7 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 publish:
   provider: github
-  owner: openbot-hub
+  owner: Samuel-Drei
   repo: openbot
 files:
   - out/**/*

@@ -6,6 +6,32 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [0.93.1] - 2026-12-22
+
+### Added
+
+- A custom provider with the id `gemini`, or an id that starts with `gemini-` or `gemini_`, shows the
+  Gemini logo in the model picker. When its endpoint has a `/usage` route, the usage rail shows its
+  5 hour and weekly limits as "Gemini".
+- The Gemini Web proxy is now part of OpenBot. Edit a custom provider with a `gemini` id to see its
+  section. With an empty proxy folder, OpenBot uses the built-in proxy, installs it at the first start
+  (Python 3.11 or later and Git are necessary), and can start, restart or stop it. You can also give the
+  folder of an external proxy.
+- The Gemini Web proxy section takes the proxy's admin password. With it, you can paste a cookie
+  export to reconnect the proxy, see whether a Google account is signed in, and the usage rail reads
+  the proxy's own `/admin/status.json`.
+- Send `/learn` to make a skill from a folder, a link or the work just done, and `/curate` to merge
+  skills that overlap.
+- OpenBot turns off a skill that a review created and that was not used for 30 days.
+- The background memory and skill review now also covers requests from a channel and from another
+  agent. It does not review an isolated channel. When the agent is on a joined server, the server
+  must also be on the new version.
+
+### Changed
+
+- With skill learning on, OpenBot reviews a chat after 10 tool steps, so an agent can save or correct a
+  skill after one long task.
+
 ## [0.93.0] - 2026-12-21
 
 ### Added

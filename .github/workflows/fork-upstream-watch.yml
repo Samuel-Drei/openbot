@@ -1,0 +1,46 @@
+name: Fork upstream watch
+
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Open an issue for a new upstream release
+    if: github.repository == 'Samuel-Drei/openbot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare the latest upstream release with main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(gh api repos/openbot-hub/openbot/releases/latest --jq .tag_name)"
+          git fetch --no-tags https://github.com/openbot-hub/openbot.git "refs/tags/$tag"
+          if git merge-base --is-ancestor "FETCH_HEAD^{commit}" HEAD; then
+            echo "main already has $tag."
+            exit 0
+          fi
+          title="Nova versão do OpenBot: $tag"
+          found="$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "$tag in:title" \
+            --json title --jq "map(select(.title == \"$title\")) | length")"
+          if [ "$found" != "0" ]; then
+            echo "An issue for $tag exists."
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "@${GITHUB_REPOSITORY_OWNER} saiu o $tag no OpenBot oficial: https://github.com/openbot-hub/openbot/releases/tag/$tag
+
+          Peça ao Claude para juntar essa versão ao seu fork. Depois disso o app oferece a atualização no botão Baixar."

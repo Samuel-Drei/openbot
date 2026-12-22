@@ -1,0 +1,82 @@
+name: Fork release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - .github/workflows/fork-release.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Build and publish the Windows release
+    if: github.repository == 'Samuel-Drei/openbot' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check for an existing release
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Bun
+        if: steps.release.outputs.published != 'true'
+        uses: ./.github/actions/setup-bun
+
+      - name: Install and verify remote desktop runtime
+        if: steps.release.outputs.published != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun scripts/install-remote-desktop-runtime.ts win32 x64 && bun run verify:remote-desktop-runtime --windows
+
+      - name: Install and verify provider control artifacts
+        if: steps.release.outputs.published != 'true'
+        run: |
+          bun scripts/install-codex-runtime.ts win32 x64
+          bun scripts/install-claude-runtime.ts win32 x64
+          bun scripts/install-grok-runtime.ts win32 x64
+
+      - name: Build NSIS installer
+        if: steps.release.outputs.published != 'true'
+        run: bun run dist:win
+
+      - name: Verify packaged application and updater metadata
+        if: steps.release.outputs.published != 'true'
+        shell: bash
+        run: |
+          bun run verify:package:win --require-update-metadata
+          bun run verify:update-artifacts windows
+
+      - name: Publish the release
+        if: steps.release.outputs.published != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "OpenBot $VERSION (fork)" --notes "Fork build of OpenBot $VERSION. See CHANGELOG.md."
