@@ -18,10 +18,20 @@ import {
   BROWSER_FILL_FIELDS_MAX_TEXT_BYTES,
   BROWSER_FILL_FIELDS_MAX_TIMEOUT_MS,
 } from "./browser-fill-fields";
-import { BROWSER_ELEMENT_REF, repairBrowserStep, repairBrowserToolInput } from "./browser-tool-input";
+import {
+  BROWSER_ELEMENT_REF,
+  CHROME_TAB_ELEMENT_REF,
+  repairBrowserStep,
+  repairBrowserToolInput,
+} from "./browser-tool-input";
 import { PASSWORD_MANAGER_BRAND_NAMES } from "./password-vault";
 
 export const OPENBOT_BROWSER_NAMESPACE = "openbot_browser";
+
+export const browserRefusesPasskeys = (platform: NodeJS.Platform = process.platform): boolean =>
+  platform === "darwin" || platform === "linux";
+
+const passkeysRefused = browserRefusesPasskeys();
 
 const identifier = z.string().min(1).max(INPUT_LIMITS.identifier);
 const requiredString = (max: number) =>
@@ -33,7 +43,10 @@ const requiredString = (max: number) =>
 const tabId = requiredString(INPUT_LIMITS.identifier);
 const revision = z.number().int().nonnegative();
 const elementRef = identifier
-  .regex(BROWSER_ELEMENT_REF, 'Copy the full ref from the element line, for example "2:main:17" with revision 2.')
+  .refine(
+    (ref) => BROWSER_ELEMENT_REF.test(ref) || CHROME_TAB_ELEMENT_REF.test(ref),
+    'Copy the full ref from the element line, for example "2:main:17" with revision 2, or "e2" on a Chrome tab.',
+  )
   .describe("Full ref like 2:main:7");
 const timeout = z.number().int().min(0).max(30_000).optional();
 const image = z.enum(["auto", "always", "never"]).optional();
@@ -245,10 +258,11 @@ export function parseBrowserStep(value: unknown): BrowserStep {
 export const BROWSER_TOOL_DEFINITIONS = [
   browserTool({
     name: "open",
-    description: "Open an HTTP(S) URL in a new persistent private-browser tab; returns its first snapshot.",
+    description: "Open an HTTP(S) URL in a new tab; returns its first snapshot.",
     shape: {
       url: requiredString(INPUT_LIMITS.browserUrl),
       browser: z.literal("chrome").optional(),
+      keep: z.boolean().optional(),
     },
   }),
   browserTool({
@@ -270,8 +284,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   }),
   browserTool({
     name: "submit_secret",
-    description:
-      "Fill a saved password or authenticator code with loginId from list_logins. Otherwise request secure input. Use otp for email or SMS. Select a method first and check a fresh snapshot. Never pass a secret. The user authorizes one submission to the shown origin. Use takeover for unclear methods or (without loginId) code lengths, recovery or nonnumeric codes, passkeys or bank approval. Use fill_card for cards.",
+    description: `Fill a saved password or authenticator code with loginId from list_logins. Otherwise request secure input. Use otp for email or SMS. Select a method first and check a fresh snapshot. Never pass a secret. The user authorizes one submission to the shown origin. Use takeover for unclear methods or (without loginId) code lengths, recovery or nonnumeric codes, ${passkeysRefused ? "or " : "passkeys or "}bank approval. Use fill_card for cards.`,
     shape: {
       tabId,
       method: z
@@ -303,7 +316,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
       submitTarget: browserTargetSchema
         .optional()
         .describe(
-          "Required with click: the active step’s Continue, Verify, Next, or Sign in button from the same fresh snapshot. A currently disabled button can become enabled after entry.",
+          "Required with click: the active step’s Continue, Verify, Next, or Sign in button from the same fresh snapshot.",
         ),
       loginId: z
         .string()
@@ -464,8 +477,7 @@ export const BROWSER_TOOL_DEFINITIONS = [
   }),
   browserTool({
     name: "request_takeover",
-    description:
-      "For a signed-out site, check list_logins and use submit_secret first. Ask the user to take over a tab for unclear OAuth account selection, unsolved CAPTCHA, passkeys, a payment step that you cannot complete, or when secure password/code handoff or card fill is unavailable.",
+    description: `On a signed-out site, use list_logins and submit_secret first. Ask the user to take over for unclear OAuth account, unsolved CAPTCHA, ${passkeysRefused ? "" : "passkeys, "}payment step you cannot complete, or no secure password/code handoff or card fill.${passkeysRefused ? " Passkeys fail here, even in takeover: use another sign-in method." : ""}`,
     shape: {
       tabId,
       reason: z

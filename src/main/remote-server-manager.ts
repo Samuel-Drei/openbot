@@ -346,6 +346,7 @@ const REMOTE_DUPLICATION_TIMEOUT_MS = TEAM_WEBRTC_REMOTE_REQUEST_TIMEOUT_MILLISE
 const REMOTE_DESKTOP_SESSION_HTTP_TIMEOUT_MS = 60_000;
 export const AGENT_IMPORT_UPLOAD_TIMEOUT_MS = TEAM_WEBRTC_REMOTE_REQUEST_TIMEOUT_MILLISECONDS;
 const INSTANCE_TRANSFER_PART_TIMEOUT_MS = 3 * 60_000;
+const INSTANCE_TRANSFER_PART_IDLE_MS = 90_000;
 const HOST_RESTART_RETRY_MS = 30 * 60_000;
 const REMOTE_PICTURES_DIRECTORY = "remote-pictures";
 const REMOTE_AGENTS_SYNC_WAIT_MS = 15_000;
@@ -561,6 +562,9 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
     });
     this.sync.agentPages.onPage((serverId, _agentId, page) => {
       this.emit("agent", serverId, { type: "conversation-page", page });
+    });
+    this.sync.agentPages.onStale((serverId, agentId, meta) => {
+      this.#background(this.#owned(this.#refresh.refreshConversationPage(serverId, agentId, meta.revision)));
     });
     this.sync.agents.onSynced((serverId, agents) => this.#refresh.rememberSyncedRoster(serverId, agents));
     this.#events = new RemoteEventStream({
@@ -2685,6 +2689,7 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
         INSTANCE_TRANSFER_PART_TIMEOUT_MS,
         undefined,
         onProgress,
+        INSTANCE_TRANSFER_PART_IDLE_MS,
       );
       yield* this.#rejectHostError(response, url);
     },
@@ -3041,6 +3046,23 @@ export class RemoteServerManager extends EventEmitter<RemoteServerEvents> {
           }),
         ),
       );
+    },
+    (operation) => this.#owned(operation),
+  ).bind(this);
+
+  readonly attachmentPresence = Effect.fn("RemoteManager.attachmentPresence")(
+    function* (
+      this: RemoteServerManager,
+      attachmentId: string,
+      serverId: string,
+    ): Effect.fn.Return<number, RemoteWorkflowError, RemoteRequest> {
+      const server = yield* remoteDecode(() => this.#store.require(serverId));
+      const route = this.supportsCapability(serverId, ATTACHMENT_PREVIEW_CAPABILITY)
+        ? TEAM_API_ROUTES.attachmentPreview(attachmentId)
+        : TEAM_API_ROUTES.attachment(attachmentId);
+      const response = yield* this.#client.fetch(server, new URL(route, server.apiUrl));
+      void response.body?.cancel();
+      return response.status;
     },
     (operation) => this.#owned(operation),
   ).bind(this);

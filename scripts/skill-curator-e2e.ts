@@ -52,7 +52,9 @@ const learner = first.watch({
   },
 });
 for (const name of ["idle", "used"])
-  await Effect.runPromise(learner.save("agent", { action: "create", name, description: name, instructions: name }));
+  await Effect.runPromise(
+    learner.save("agent", { action: "create", name, description: name, instructions: name }, "automatic"),
+  );
 
 now = start + SKILL_ARCHIVE_AFTER_MS;
 assert.deepEqual(await Effect.runPromise(first.curate()), [], "Nothing is archived before the limit.");

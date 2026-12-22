@@ -11,6 +11,8 @@ export const messages = {
     "Geçmiş bağımsız değişkenleri yanlış: {detail} Bağımsız değişkenleri düzeltip yeniden dene. openbot.tool_describe şemayı verir.",
   "error.agent.toolRequestInvalid":
     "Geçersiz araç keşfi bağımsız değişkenleri. Bildirilen şemayı ve özgün nitelikli araç adını kullanın.",
+  "error.agent.mcpTaskToolsOff":
+    "Araç çalışmadı. Başka bir sunucunun veya bir uygulamanın gönderdiği görevde OpenBot araçları kapalıdır. Yalnızca, gönderenin erişimi izin verdiğinde devretme çalışır. Bu görevde başka OpenBot araçlarını denemeyin. Yanıtınızı metin olarak verin. Görevi gönderen sunucunun bir aracı dosya kabul ediyorsa, dosyaları onunla gönderebilirsiniz.",
   "error.agent.toolCallArgumentsNotObject":
     "Araç çalışmadı. tool_call içinde arguments metin değil, bir JSON nesnesi olmalı. Çağrıyı arguments bir nesne olacak şekilde yeniden gönderin.",
   "error.agent.toolCallDiscoveryTool":
@@ -89,6 +91,7 @@ export const messages = {
     "“{model}” modeli “{effort}” akıl yürütme çabasını desteklemiyor. Desteklenen çabalar: {efforts}.",
   "error.agent.reasoningEffortNotConfigurable":
     '"{model}" modelinin akıl yürütme eforu ayarı yok, bu yüzden eforunu değiştiremezsiniz.',
+  "error.agent.providerNotConnected": "{provider} bağlı değil. Sunucu ayarları → Sağlayıcılar bölümünden bağlayın.",
   "error.agent.noStartingModelInSettings":
     "{provider} için kullanılabilir model yok ve oturum açılmış diğer sağlayıcılarda da yok. Bir sağlayıcıda oturum açın veya Sunucu ayarları → Sağlayıcılar bölümünden varsayılan sağlayıcıyı değiştirin.",
   "error.agent.noStartingModel":
@@ -148,6 +151,7 @@ export const messages = {
   "error.agent.profileNotStarted": "Profil oluşturma sağlayıcı tarafından başlatılamadı.",
   "error.agent.deletionBusy": "Ajan silme işlemi zaten sürüyor.",
   "error.agent.stopBeforeDelete": "Silmeden önce ajanı durdurun ve sıradaki mesajlarını iptal edin.",
+  "error.agent.setupGuideProtected": "OpenBot ajanını gizleyebilir veya taşıyabilirsiniz. Silemezsiniz.",
   "error.agent.deleteIncomplete": "Ajan verileri tamamen kaldırılamadı. Ajanı silmeyi yeniden deneyin.",
   "error.agent.deleteFolderInUse":
     "Başka bir ajanın işi bu ajanın klasörünü hâlâ kullanıyor. Bu iş bittiğinde veya OpenBot'u yeniden başlattıktan sonra ajanı tekrar silin.",
@@ -235,6 +239,8 @@ export const messages = {
   "error.agent.screenCaptureFailed": "Ekran yakalama başarısız oldu. Tekrar deneyin.",
   "error.agent.screenCaptureDenied":
     "Masaüstünüz OpenBot'un ekran görüntüsü almasına izin vermedi. Masaüstünüzün gizlilik ayarlarında OpenBot için ekran görüntülerine izin verin, sonra tekrar deneyin.",
+  "error.agent.screenCaptureMonitorUnknown":
+    "OpenBot, sistemin hangi monitörü yakaladığını belirleyemiyor. Bunun yerine sohbete bir ekran görüntüsü ekleyin.",
   "error.agent.terminalNoAgent": "Bu ajanın klasörü bu bilgisayarda değil.",
   "error.agent.terminalFailed": "Terminal başlatılamadı.",
   "error.agent.retryUnavailable": "Bu tur şu anda yeniden denenemez.",

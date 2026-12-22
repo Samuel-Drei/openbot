@@ -282,6 +282,8 @@ export const messages = {
   "error.backend.interruptSharedWork":
     "De beurt van deze agent werkt aan je bericht en ook aan een bericht van de gebruiker of een andere agent. Alleen de gebruiker kan hem stoppen, met Agent stoppen in de chat van die agent.",
   "error.backend.interruptStarting": "Deze agent start nog een beurt. Probeer het opnieuw als de beurt is gestart.",
+  "error.backend.interruptStartingCancelled":
+    "Je verzoeken in de wachtrij zijn geannuleerd. De beurt wordt nog gestart. Probeer de beurt opnieuw te stoppen zodra deze is begonnen.",
   "error.backend.interruptNoSession":
     "OpenBot kan deze agent niet onderbreken, omdat de sessie bij de aanbieder niet beschikbaar is.",
   "error.backend.memoryTextRequired": "Tekst voor de herinnering is verplicht.",
@@ -305,6 +307,8 @@ export const messages = {
   "error.backend.agentWaitOwnChatOnly":
     "Open een wachtpunt in je eigen chat of in een zijthread. Een kanaal- of berichtengesprek kan niet wachten.",
   "error.backend.agentWaitNoteRequired": "Geef een korte notitie die zegt waarvoor het wachtpunt is.",
+  "error.backend.agentWaitUnknownFields":
+    "{fields}: geen veld van openbot.await_event. Geef alleen note en, als dat nodig is, routineId. OpenBot maakt de waitId en geeft die in het resultaat.",
   "error.backend.agentWaitRoutineGone": "Deze agent heeft geen routine met deze id.",
   "error.backend.agentWaitNoRoutine":
     "Alleen een run van een van je routines wekt een wachtpunt, en je hebt geen routine. Maak er een met openbot.create_routine en open dan het wachtpunt.",
@@ -354,6 +358,8 @@ export const messages = {
   "error.backend.mcpSignInAppSecretMissing":
     "De inlogserver heeft een clientgeheim nodig. Voer het clientgeheim in bij de inlog-app van deze server en log daarna opnieuw in.",
   "error.backend.mcpCommandNotFound": "Opdracht niet gevonden: {command}",
+  "error.backend.mcpPaperDesktopMissing":
+    "OpenBot kan Paper niet vinden. Installeer Paper Desktop op de computer waarop OpenBot draait. Start Paper Desktop, open een bestand en maak opnieuw verbinding. Of verbind de app Paper Cloud, die zonder Paper Desktop werkt.",
   "error.backend.mcpProviderLimit":
     "Deze agent kan maar een beperkt aantal MCP-servers gebruiken. Zet een MCP-server uit die de agent niet nodig heeft om deze server te gebruiken.",
   "error.backend.mcpRegistrationRefused":
@@ -370,6 +376,8 @@ export const messages = {
   "error.backend.mcpSignInRequired":
     "Deze server vraagt je om in te loggen. Kies Inloggen om verder te gaan in je browser.",
   "error.backend.mcpSignInOnHost": "Deze server vraagt om in te loggen. Log in via OpenBot op de hostcomputer.",
+  "error.backend.mcpSignInRenewalUnreached":
+    "OpenBot kon de aanmelding bij deze server nu niet vernieuwen, omdat de aanmeldservice niet antwoordde. Je bent nog steeds aangemeld. Probeer het over een paar minuten opnieuw.",
   "error.backend.mcpSignInNeedsHttps":
     "Deze server vraagt om in te loggen, en OpenBot logt alleen in via https. Wijzig de URL in {url}.",
   "error.backend.mcpSignInOtherAddress":
@@ -423,6 +431,10 @@ export const messages = {
     "OpenBot kon de lokale inlogverbinding voor deze server niet starten. Start OpenBot opnieuw en probeer het nog eens.",
   "error.backend.mcpOAuthSignInNeeded":
     "De inlog bij deze MCP-server is verlopen. De gebruiker moet opnieuw inloggen in OpenBot.",
+  "error.backend.mcpOAuthRenewalFailed":
+    "OpenBot kon de aanmelding bij deze MCP-server nu niet vernieuwen. De aanmelding blijft bewaard en de volgende aanvraag probeert het opnieuw. Blijft deze fout, dan kan de gebruiker zich in OpenBot afmelden bij de server en opnieuw aanmelden.",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "De MCP-server heeft voor dit verzoek meer toegang nodig dan de Google-inlog van OpenBot kan geven. De inlog blijft behouden voor de andere tools, en een nieuwe inlog kan deze toegang niet geven. De gebruiker kan deze actie in de app zelf doen, bijvoorbeeld op de webpagina, of in OpenBot een eigen inlog-app voor deze server opslaan.",
   "error.backend.mcpServerUnreachable": "OpenBot kan de server niet bereiken. Controleer de URL en je netwerk.",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot vertrouwt het beveiligingscertificaat van deze server niet. Zorg dat de computer waarop OpenBot draait het vertrouwt. Heb je het vertrouwd nadat OpenBot was gestart, sluit OpenBot dan op die computer af en open het opnieuw.",
@@ -588,6 +600,8 @@ export const messages = {
   "error.backend.browserPreviewPageChanged":
     "De browserpagina is gewijzigd tijdens de voorvertoning. Probeer het opnieuw.",
   "error.backend.browserInputProtected": "Browserinvoer is beveiligd tijdens de verificatie.",
+  "error.backend.browserScreenshotViewportCut":
+    "De schermafbeelding kon niet de hele geëmuleerde viewport tonen, omdat de browserweergave tijdens het vastleggen van grootte veranderde. Maak de schermafbeelding opnieuw.",
   "error.backend.mcpServerHttpCredentials":
     "De server antwoordde met {status}. Controleer de API-sleutel of andere inloggegevens.",
   "error.backend.mcpServerHttpUrl":

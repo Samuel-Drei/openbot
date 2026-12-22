@@ -10,6 +10,8 @@ export const messages = defineMessages("error.agent", {
     "Incorrect history arguments: {detail} Correct the arguments and try again. openbot.tool_describe gives the schema.",
   "error.agent.toolRequestInvalid":
     "Invalid tool discovery arguments. Use the declared schema and an original qualified tool name.",
+  "error.agent.mcpTaskToolsOff":
+    "The tool did not run. OpenBot tools are off in a task that another server or an app sent. Only delegation runs, when the access of the sender permits it. Do not try other OpenBot tools in this task. Give your answer as text. If a tool of the server that sent the task takes files, you can send files with it.",
   "error.agent.toolCallArgumentsNotObject":
     "The tool did not run. In tool_call, arguments must be a JSON object, not text. Send the call again with arguments as an object.",
   "error.agent.toolCallDiscoveryTool":
@@ -90,6 +92,7 @@ export const messages = defineMessages("error.agent", {
     'Model "{model}" does not support reasoning effort "{effort}". Supported efforts: {efforts}.',
   "error.agent.reasoningEffortNotConfigurable":
     'Model "{model}" has no reasoning effort setting, so you cannot change its effort.',
+  "error.agent.providerNotConnected": "{provider} is not connected. Connect it in Server settings → Providers.",
   "error.agent.noStartingModelInSettings":
     "{provider} has no model available, and no other signed-in provider has one. Sign in to a provider, or change the default provider in Server settings → Providers.",
   "error.agent.noStartingModel":
@@ -148,6 +151,7 @@ export const messages = defineMessages("error.agent", {
   "error.agent.profileNotStarted": "The provider could not start profile generation.",
   "error.agent.deletionBusy": "Agent deletion is already in progress.",
   "error.agent.stopBeforeDelete": "Stop the agent and cancel its queued messages before deleting it.",
+  "error.agent.setupGuideProtected": "You can hide or move the OpenBot agent. You cannot delete it.",
   "error.agent.deleteIncomplete": "The agent data could not be removed completely. Retry deleting the agent.",
   "error.agent.deleteFolderInUse":
     "Work of another agent still uses this agent's folder. Delete this agent again when that work ends, or after you restart OpenBot.",
@@ -244,6 +248,8 @@ export const messages = defineMessages("error.agent", {
   "error.agent.screenCaptureFailed": "The screen capture failed. Try again.",
   "error.agent.screenCaptureDenied":
     "Your desktop did not allow OpenBot to take a screenshot. Allow screenshots for OpenBot in the privacy settings of your desktop, then try again.",
+  "error.agent.screenCaptureMonitorUnknown":
+    "OpenBot cannot tell which monitor the system captured. Attach a screenshot to the chat instead.",
   "error.agent.terminalNoAgent": "The folder of this agent is not on this computer.",
   "error.agent.terminalFailed": "The terminal could not start.",
   "error.agent.retryUnavailable": "This turn cannot be retried now.",

@@ -182,6 +182,7 @@ interface ProfileToolBody {
     provider: string;
     models?: { id: string }[];
     omittedModels?: number;
+    turnedOffModels?: { models: string[]; omittedModels?: number; reason: string };
     accounts?: { id: string; label: string | null; state: string; models?: { id: string }[] }[];
   }[];
   model?: string;
@@ -271,6 +272,7 @@ await runCauseEffect(accounts.load());
 const second = await runCauseEffect(accounts.create("codex"));
 assert.ok(second, "The second Codex account was not created.");
 await runCauseEffect(accounts.rename("codex", second.id, "Team B"));
+let turnedOff: ReadonlySet<string> = new Set();
 const database = new OpenBotDatabase(userData);
 const store = new AgentStore(userData, home, database);
 const mailbox = new MailboxStore(userData, store.sharedRoot, store.database);
@@ -282,6 +284,7 @@ const agents = new AgentService({
   preferredProvider: "codex",
   offProviders: AGENT_PROVIDERS.filter((provider) => provider !== "codex"),
   credentials: { ...NO_PROVIDER_CREDENTIALS, customProviders: () => [ENDPOINT] },
+  hiddenModels: (provider) => (provider === "codex" ? turnedOff : undefined),
 });
 
 const idle = (agentId: string) =>
@@ -389,6 +392,41 @@ try {
     listed.body?.customProviders === undefined,
     listed.text,
   );
+
+  const turnedOffReason =
+    "These models are turned off, so the model picker does not show them. An admin turns them on in Server settings > Providers > ChatGPT > Models.";
+  const turnedOffOrder = [...EXTRA_MODELS, OTHER_MODEL];
+  for (const count of [8, 9, 11]) {
+    turnedOff = new Set(turnedOffOrder.slice(0, count));
+    const call = await callTool(`list models with ${count} turned off`, coordinator.id, "list_models", {
+      provider: "codex",
+    });
+    const off = codexModels(call)?.turnedOffModels;
+    const omitted = count - 8;
+    pass(
+      `list_models with ${count} models turned off names 8 and explains the count of the others`,
+      off?.models.join(",") === turnedOffOrder.slice(0, 8).join(",") &&
+        off.omittedModels === (omitted > 0 ? omitted : undefined) &&
+        off.reason ===
+          (omitted > 0
+            ? `${turnedOffReason} The omittedModels in turnedOffModels (${omitted}) counts other models that are turned off too. A list_models query with part of a model's id or name finds them.`
+            : turnedOffReason) &&
+        codexModels(call)?.omittedModels === undefined,
+      call.text,
+    );
+  }
+  const searchedOff = await callTool("search turned-off models", coordinator.id, "list_models", {
+    provider: "codex",
+    query: "extra 9",
+  });
+  pass(
+    "A list_models query names a turned-off model that the short list leaves out",
+    codexModels(searchedOff)?.models?.length === 0 &&
+      codexModels(searchedOff)?.turnedOffModels?.models.join(",") === "gpt-6-extra-9" &&
+      codexModels(searchedOff)?.turnedOffModels?.reason === turnedOffReason,
+    searchedOff.text,
+  );
+  turnedOff = new Set();
 
   const listedAll = await callTool("list all models", coordinator.id, "list_models");
   const endpointRow = listedAll.body?.customProviders?.endpoints[0];
@@ -540,6 +578,45 @@ try {
       ),
     [extraBackupField, extraEntryField, extraToolField].map((call) => call.text).join("\n"),
   );
+  const hueChoices =
+    "avatarHue: Invalid avatar hue. Use the nearest of 0 red, 30 orange, 55 yellow, 100 lime, 150 green, 185 cyan, 215 blue, 245 indigo, 280 violet, 320 magenta, or null for automatic. Correct the arguments and retry.";
+  const agentsBeforeHues = JSON.stringify(store.list().map(({ id, name, avatarHue }) => ({ id, name, avatarHue })));
+  const painter = { name: "Painter", description: "Painter", initialMessage: "Hello." };
+  const refusedHues = [];
+  for (const avatarHue of [120, 210]) {
+    refusedHues.push(
+      await callTool(`create with hue ${avatarHue}`, coordinator.id, "create_agent", { ...painter, avatarHue }),
+      await callTool(`update with hue ${avatarHue}`, coordinator.id, "update_profile", {
+        agentId: worker.id,
+        name: "Renamed",
+        avatarHue,
+      }),
+    );
+  }
+  pass(
+    "create_agent and update_profile refuse a color that is not in the list, and name the accepted colors",
+    refusedHues.every((call) => refused(call, hueChoices)),
+    refusedHues.map((call) => call.text).join("\n"),
+  );
+  pass(
+    "A refused color creates no agent and changes no agent",
+    JSON.stringify(store.list().map(({ id, name, avatarHue }) => ({ id, name, avatarHue }))) === agentsBeforeHues,
+  );
+  const painted = await callTool("create with a listed hue", coordinator.id, "create_agent", {
+    ...painter,
+    avatarHue: 215,
+  });
+  const unpainted = await callTool("create with the automatic hue", coordinator.id, "create_agent", {
+    ...painter,
+    name: "Automatic",
+    avatarHue: null,
+  });
+  const hueOf = (name: string) => store.list().find((agent) => agent.name === name)?.avatarHue;
+  pass(
+    "create_agent accepts a listed color and null",
+    painted.success && unpainted.success && hueOf("Painter") === 215 && hueOf("Automatic") === null,
+    `${painted.text}\n${unpainted.text}`,
+  );
   const afterFailures = storedAgent(worker.id);
   pass(
     "A refused request changes nothing, the name in the same call included",
@@ -616,6 +693,50 @@ try {
     bulkModel.body?.updated === 1 && bulkEffort.body?.updated === 1 && storedAgent(worker.id).model === ACCOUNT_MODEL,
     `${bulkModel.text}\n${bulkEffort.text}`,
   );
+
+  const createdBy = async (name: string, runtime: Partial<ProfileToolArgs>) => {
+    const call = await callTool(name, worker.id, "create_agent", {
+      name,
+      description: name,
+      initialMessage: "Hello.",
+      ...runtime,
+    });
+    const agent = store.list().find((candidate) => candidate.name === name);
+    return { call, agent };
+  };
+  const inheritedTeammate = await createdBy("Inherited teammate", {});
+  const namedTeammate = await createdBy("Named teammate", { provider: "codex", model: ACCOUNT_MODEL });
+  const modelTeammate = await createdBy("Model teammate", { model: ACCOUNT_MODEL });
+  pass(
+    "create_agent with no provider and no model gives the caller's model, effort and account",
+    inheritedTeammate.call.success &&
+      inheritedTeammate.agent?.provider === "codex" &&
+      inheritedTeammate.agent.model === ACCOUNT_MODEL &&
+      inheritedTeammate.agent.reasoningEffort === "medium" &&
+      inheritedTeammate.agent.providerAccountId === second.id,
+    `${inheritedTeammate.call.text}\n${JSON.stringify(inheritedTeammate.agent ?? null)}`,
+  );
+  pass(
+    "create_agent with the caller's own provider and model gives the caller's account",
+    namedTeammate.call.success &&
+      namedTeammate.agent?.provider === "codex" &&
+      namedTeammate.agent.model === ACCOUNT_MODEL &&
+      namedTeammate.agent.providerAccountId === second.id,
+    `${namedTeammate.call.text}\n${JSON.stringify(namedTeammate.agent ?? null)}`,
+  );
+  pass(
+    "create_agent with only the caller's own model gives the caller's account",
+    modelTeammate.call.success &&
+      modelTeammate.agent?.provider === "codex" &&
+      modelTeammate.agent.model === ACCOUNT_MODEL &&
+      modelTeammate.agent.providerAccountId === second.id,
+    `${modelTeammate.call.text}\n${JSON.stringify(modelTeammate.agent ?? null)}`,
+  );
+  for (const teammate of [inheritedTeammate.agent, namedTeammate.agent, modelTeammate.agent]) {
+    if (!teammate) continue;
+    await waitFor(`${teammate.name}'s first turn to end`, () => idle(teammate.id));
+    await runCauseEffect(agents.deleteAgent(teammate.id));
+  }
 
   const reassigned = await callTool("set account again", coordinator.id, "update_profile", {
     agentId: worker.id,

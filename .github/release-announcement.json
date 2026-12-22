@@ -1,10 +1,10 @@
 {
-  "version": "0.93.0",
+  "version": "0.95.0",
   "highlights": [
-    "Update your joined server to 0.93.0 to use the new server features.",
-    "Agents can join Google Meet calls, answer spoken questions and save a transcript and a summary.",
-    "Read selected text aloud from any app, and edit Excel cells in the chat side panel.",
-    "Keep chatting while routines run in their own threads, and give a routine an end time.",
-    "Agent memories have an archive, and Outlook Mail and Outlook Calendar are in Marketplace."
+    "Update your joined server to 0.95.0 to use the new server features and fixes.",
+    "Set the model and effort of all your agents on one page in Server settings > Agent defaults.",
+    "Set up OpenBot on a new computer in a short chat, with your AI plan or a free model.",
+    "OpenBot no longer closes soon after each start when a Codex or Claude chat has a very large turn.",
+    "Hosted servers no longer restart again and again when agents leave large temporary files."
   ]
 }

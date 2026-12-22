@@ -94,6 +94,14 @@ export const messages = {
   "error.import.transferSkillLimit":
     "{name}: 에이전트는 스킬을 {limit}개까지 가질 수 있어서, 스킬 {total}개 중 처음 {limit}개만 파일에 있어요.",
   "error.import.transferFilesGone": "내보내는 동안 파일 {number}개가 삭제되어 파일에 포함되지 않았어요.",
+  "error.import.transferFileBusy":
+    "다른 프로그램이 “{item}”을(를) 사용하고 있어서 내보내기에서 읽을 수 없어요. 그 프로그램을 닫은 다음 다시 시도해 주세요.",
+  "error.import.transferFileNoAccess":
+    "OpenBot에 “{item}”을(를) 읽을 권한이 없어요. 권한을 변경한 다음 다시 시도해 주세요.",
+  "error.import.transferFilePathLong":
+    "“{item}”의 경로가 너무 길어서 내보내기에서 읽을 수 없어요. 경로가 짧아지도록 옮기거나 이름을 바꾼 다음 다시 시도해 주세요.",
+  "error.import.transferFileUnreadable":
+    "내보내기에서 “{item}”을(를) 읽을 수 없어요. 이 항목을 사용하는 프로그램을 닫거나 이 폴더 밖으로 옮긴 다음 다시 시도해 주세요.",
   "error.import.transferProviderKey": "{name}: 설정에서 API 키를 다시 입력해 주세요.",
   "error.import.transferAgentEnv": "{name}: 설정에서 {names} 값을 다시 입력해 주세요.",
   "error.import.transferMcpValues":
@@ -105,4 +113,5 @@ export const messages = {
   "error.import.transferSharedKept": "공유 폴더의 파일 {number}개는 이미 여기에 있어서 그대로 두었어요.",
   "error.import.transferPartSkipped":
     "파일의 일부를 가져오지 못했어요. 나머지 부분은 이 서버에 있으니 파일을 다시 가져오지 마세요.",
+  "error.import.transferStalled": "서버가 응답하지 않아 업로드가 멈췄어요. 연결을 확인한 다음 다시 시도하세요.",
 } as const satisfies PartialTranslation<typeof source>;

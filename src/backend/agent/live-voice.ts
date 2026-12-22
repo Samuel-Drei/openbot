@@ -3,6 +3,7 @@ import { agentProviderDescriptor } from "@openbot/contracts/agent-providers";
 import { isNarrationItemId, showsNarration } from "@openbot/contracts/conversation-narration";
 import type {
   AgentEvent,
+  AgentPromptQuestion,
   AgentProviderId,
   AgentReasoningEffort,
   AgentSummary,
@@ -99,6 +100,16 @@ function shortAnswer(text: string): string | null {
   return speech === `${text}.` ? text : speech;
 }
 
+const UNSPOKEN_MARKDOWN = /```|~~~|^\s*\||!\[[^\]]*\]\(|<[^>\n]+>/mu;
+
+function wholeSpeech(text: string): string | null {
+  const short = shortAnswer(text);
+  if (short !== null) return short;
+  if (UNSPOKEN_MARKDOWN.test(text)) return null;
+  const speech = speechTextFromMarkdown(text);
+  return Buffer.byteLength(speech) <= SPEECH_LIMIT_BYTES ? speech : null;
+}
+
 const HEARD_LINE_LIMIT = 20;
 const USER_LINE_WAIT_MS = 2_000;
 const MATCH_SETTLE_MS = 500;
@@ -167,6 +178,7 @@ export interface LiveVoiceHooks {
   ): Effect.Effect<string, { readonly cause: unknown }>;
   reply(agentId: string, deliveryId: string): LiveVoiceReply | null;
   turn(deliveryId: string): string | null;
+  questions(agentId: string, turnId: string, requestId: string | number): readonly AgentPromptQuestion[] | null;
   busy(agentId: string): boolean;
   answer(agentId: string, threadId: string, turnId: string): string | null;
   summarize(agentId: string, prompt: string): Effect.Effect<string, { readonly cause: unknown }>;
@@ -193,10 +205,20 @@ function speechInput({ label, text }: SpokenLine): string {
   return label ? `${label}: ${JSON.stringify(text)}` : text;
 }
 
+function spokenCard(questions: readonly AgentPromptQuestion[]): string {
+  return questions
+    .map(({ question, options }) => {
+      const labels = (options ?? []).map((option) => option.label.trim()).filter(Boolean);
+      return labels.length ? `${question.trim()} ${labels.join(", ")}.` : question.trim();
+    })
+    .join(" ");
+}
+
 interface DeliveryUpdates {
   readonly since: number;
   readonly texts: Set<string>;
-  readonly speech: Set<Fiber.Fiber<void>>;
+  readonly said: Set<string>;
+  readonly speech: Map<Fiber.Fiber<void>, { started: boolean }>;
 }
 
 interface LiveSession {
@@ -224,6 +246,7 @@ interface LiveSession {
   readonly tasks: Set<Fiber.Fiber<void>>;
   readonly updates: Map<string, DeliveryUpdates>;
   readonly readUpdates: Set<string>;
+  readonly askedCards: Set<string>;
 }
 
 interface SentAsk {
@@ -290,6 +313,7 @@ export class LiveVoice {
       tasks: new Set(),
       updates: new Map(),
       readUpdates: new Set(),
+      askedCards: new Set(),
     };
     this.#sessions.set(session.id, session);
     relay.client.on("notification", session.onNotification);
@@ -365,6 +389,7 @@ export class LiveVoice {
   observe(event: AgentEvent): void {
     if (this.#sessions.size === 0) return;
     if (event.type === "conversation") this.#sayUpdates(event.snapshot);
+    if (event.type === "prompt") this.#sayCard(event.agentId, event.turnId, event.requestId);
     if (event.type === "queue-changed" || event.type === "turn-completed") {
       const agentId = event.type === "queue-changed" ? event.snapshot.agentId : event.agentId;
       for (const session of this.#sessions.values()) if (session.agentId === agentId) this.#answerSettled(session);
@@ -495,7 +520,7 @@ export class LiveVoice {
         onSuccess: (deliveryId) => {
           if (!session.threadId) return;
           session.lastAsk = { words: new Set([words, requestWords(request)]), awaitingTranscript: !said, deliveryId };
-          session.updates.set(deliveryId, { since, texts: new Set(), speech: new Set() });
+          session.updates.set(deliveryId, { since, texts: new Set(), said: new Set(), speech: new Map() });
           this.#answerSettled(session);
           if (waits && session.updates.has(deliveryId))
             this.#say(session, Effect.succeed({ text: QUEUED_NOTICE }), false);
@@ -509,8 +534,8 @@ export class LiveVoice {
     for (const deliveryId of session.updates.keys()) {
       const reply = this.#hooks.reply(session.agentId, deliveryId);
       if (!reply) continue;
-      this.#dropUpdates(session, deliveryId);
       this.#sayAnswer(session, reply);
+      this.#dropUpdates(session, deliveryId);
     }
   }
 
@@ -518,7 +543,19 @@ export class LiveVoice {
     const { turnId } = reply;
     if (turnId && session.answeredTurns.has(turnId)) return;
     if (turnId) session.answeredTurns.add(turnId);
-    this.#say(session, this.#speech(session.agentId, reply));
+    const speech = this.#speech(session.agentId, reply);
+    const updates = turnId ? this.#turnUpdates(session, turnId) : [];
+    const key = reply.success ? transcriptKey(wholeSpeech(this.#hooks.redact(reply.text)) ?? "") : "";
+    this.#say(
+      session,
+      Effect.suspend(() => (updates.some(({ said }) => said.has(key)) ? Effect.succeed({ text: "" }) : speech)),
+    );
+  }
+
+  #turnUpdates(session: LiveSession, turnId: string): DeliveryUpdates[] {
+    return [...session.updates]
+      .filter(([deliveryId]) => this.#hooks.turn(deliveryId) === turnId)
+      .map(([, updates]) => updates);
   }
 
   #sayUpdates(snapshot: ConversationSnapshot): void {
@@ -540,11 +577,38 @@ export class LiveVoice {
           session.readUpdates.add(message.id);
           if (Date.parse(message.createdAt) < updates.since || !showsNarration(message.text, updates.texts)) continue;
           const text = speechTextFromMarkdown(this.#hooks.redact(message.text));
-          const fiber = this.#say(session, Effect.succeed({ text }));
-          updates.speech.add(fiber);
+          const key = transcriptKey(text);
+          const request = { started: false };
+          const fiber = this.#say(
+            session,
+            Effect.sync(() => {
+              request.started = true;
+              if (key) updates.said.add(key);
+              return { text };
+            }),
+            true,
+            () => updates.said.delete(key),
+          );
+          updates.speech.set(fiber, request);
           fiber.addObserver(() => updates.speech.delete(fiber));
         }
       }
+    }
+  }
+
+  #sayCard(agentId: string, turnId: string, requestId: string | number): void {
+    for (const session of this.#sessions.values()) {
+      const card = `${turnId}:${requestId}`;
+      if (session.agentId !== agentId || session.askedCards.has(card)) continue;
+      if (![...session.updates.keys()].some((deliveryId) => this.#hooks.turn(deliveryId) === turnId)) continue;
+      session.askedCards.add(card);
+      this.#say(
+        session,
+        Effect.sync((): SpokenLine => {
+          const questions = this.#hooks.questions(agentId, turnId, requestId);
+          return { label: "Final answer", text: questions ? spokenCard(questions) : "" };
+        }),
+      );
     }
   }
 
@@ -552,7 +616,7 @@ export class LiveVoice {
     const updates = session.updates.get(deliveryId);
     if (!updates) return;
     session.updates.delete(deliveryId);
-    for (const fiber of updates.speech) Effect.runFork(Fiber.interrupt(fiber));
+    for (const [fiber, { started }] of updates.speech) if (!started) Effect.runFork(Fiber.interrupt(fiber));
   }
 
   #speech(agentId: string, reply: LiveVoiceReply): Effect.Effect<SpokenLine> {
@@ -577,7 +641,12 @@ export class LiveVoice {
     );
   }
 
-  #say(session: LiveSession, speech: Effect.Effect<SpokenLine>, ordered = true): Fiber.Fiber<void> {
+  #say(
+    session: LiveSession,
+    speech: Effect.Effect<SpokenLine>,
+    ordered = true,
+    onRefused?: () => void,
+  ): Fiber.Fiber<void> {
     const say = speech.pipe(
       Effect.flatMap((line) => {
         const threadId = session.threadId;
@@ -593,7 +662,10 @@ export class LiveVoice {
                 session.agentSpeech.push(requestWords(text));
                 if (session.agentSpeech.length > HEARD_LINE_LIMIT) session.agentSpeech.shift();
               },
-              onFailure: (failure) => logger.warn("Live voice could not say an answer.", { error: failure }),
+              onFailure: (failure) => {
+                onRefused?.();
+                logger.warn("Live voice could not say an answer.", { error: failure });
+              },
             }),
           );
       }),

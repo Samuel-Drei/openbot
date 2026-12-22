@@ -228,6 +228,7 @@ import {
 } from "./ticket-truth";
 import { liveTokenOwners, tokenOwnerReadsOn } from "./token-owner-reads";
 import { type TruthAddBackCut, truthAddBackCuts } from "./truth-add-back-cuts";
+import { truthLocalCache } from "./truth-local-cache";
 import type { AuthUser, WorkerBindings } from "./types";
 
 const TICKET_TTL_SECONDS = 180;
@@ -2288,6 +2289,7 @@ export class RemoteControlPlane {
               hostSessions: addBackCuts.has("ticket-host")
                 ? { cached: hostTruth.cachedSession, keep: hostTruth.keepSession }
                 : undefined,
+              accountAnswers: addBackCuts.has("ticket-account") ? (truthLocalCache(bindings) ?? undefined) : undefined,
             })
           : null;
     const truthSource =
@@ -2297,6 +2299,9 @@ export class RemoteControlPlane {
           ? hostTruthSourceStore(bindings, {
               repair: (hostId, at) => hostTruth.sync([hostId], at, true),
               schedule,
+              sessions: addBackCuts.has("session-open")
+                ? { cached: hostTruth.cachedSession, keep: hostTruth.keepSession, count: tickets.count }
+                : undefined,
             })
           : null;
     const memberships =
@@ -5217,9 +5222,10 @@ export class RemoteControlPlane {
     hostId: string,
   ): Effect.fn.Return<RemoteHostRow | null, RemoteFailure, RemoteDependencies> {
     const dependencies = yield* RemoteDependencies;
-    const row = yield* this.#host(hostId);
     const source = dependencies.truthSource;
-    if (!row || !source) return row;
+    if (!source) return yield* this.#host(hostId);
+    const row = yield* this.#replicaHost(hostId);
+    if (!row) return null;
     const answer = yield* source.host(hostId, dependencies.now());
     if (answer.state === "unavailable") return yield* hostTruthUnavailable();
     return answer.state === "valid" ? { ...row, ...answer.host } : null;
@@ -6922,7 +6928,7 @@ export class RemoteControlPlane {
     if (answer.state === "unavailable") return yield* hostTruthUnavailable();
     const row =
       answer.state === "valid" && machineTokenMatches(answer.host, providedHash)
-        ? ((yield* this.#host(hostId, "replica")) ?? (yield* this.#host(hostId, "primary")))
+        ? yield* this.#replicaHost(hostId)
         : null;
     if (answer.state !== "valid" || !row) {
       return yield* new RemoteControlPlaneError(401, "host_unauthorized", "The host credential is invalid.");
@@ -7230,6 +7236,13 @@ export class RemoteControlPlane {
         .bind(hostId)
         .first<RemoteHostRow>(),
     );
+  });
+
+  readonly #replicaHost = Effect.fn("RemoteControlPlane.replicaHost")(function* (
+    this: RemoteControlPlane,
+    hostId: string,
+  ): Effect.fn.Return<RemoteHostRow | null, RemoteFailure, RemoteDependencies> {
+    return (yield* this.#host(hostId, "replica")) ?? (yield* this.#host(hostId, "primary"));
   });
 
   readonly #storedHost = Effect.fn("RemoteControlPlane.storedHost")(function* (

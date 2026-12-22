@@ -122,10 +122,7 @@ import {
   AGENT_TASK_LIMIT_ROUTES,
 } from "@openbot/contracts/team-protocol/agent-task-limit-v1";
 import { AGENT_TASKS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-tasks-v1";
-import {
-  AGENT_THREAD_BRANCHES_CAPABILITY,
-  withAgentThreadBranches,
-} from "@openbot/contracts/team-protocol/agent-thread-branches-v1";
+import { AGENT_THREAD_BRANCHES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-branches-v1";
 import { AGENT_THREAD_FILES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-files-v1";
 import { AGENT_THREAD_PAGES_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-pages-v1";
 import { AGENT_THREAD_READS_CAPABILITY } from "@openbot/contracts/team-protocol/agent-thread-reads-v1";
@@ -183,6 +180,19 @@ import {
   DASHBOARD_REFRESH_CAPABILITY,
   DASHBOARD_ROUTES,
 } from "@openbot/contracts/team-protocol/dashboard-v1";
+import { EMAIL_DRAFTS_CAPABILITY } from "@openbot/contracts/team-protocol/email-drafts-v1";
+import {
+  EMAIL_BCC_CAPABILITY,
+  EMAIL_CAPABILITY,
+  EMAIL_FILES_CAPABILITY,
+  EMAIL_MULTI_ACCOUNT_CAPABILITY,
+  EMAIL_ORDER_CAPABILITY,
+  EMAIL_ROUTES,
+  EMAIL_SIGNATURE_CARDS_CAPABILITY,
+  EMAIL_SUGGEST_CAPABILITY,
+  EMAIL_SYNC_CAPABILITY,
+  EMAIL_TEMPLATES_CAPABILITY,
+} from "@openbot/contracts/team-protocol/email-v1";
 import { EVENTS_CAPABILITY } from "@openbot/contracts/team-protocol/events-v1";
 import { FOLLOW_UPS_CAPABILITY } from "@openbot/contracts/team-protocol/follow-ups-v1";
 import { GOOGLE_APPS_USAGE_CAPABILITY } from "@openbot/contracts/team-protocol/google-apps-usage-v1";
@@ -215,6 +225,7 @@ import {
   MACHINE_RESOURCES_ROUTES,
 } from "@openbot/contracts/team-protocol/machine-resources-v1";
 import { MCP_ACCESS_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-access-v1";
+import { MCP_SIGN_IN_APP_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-sign-in-app-v1";
 import { MCP_SIGN_IN_CAPABILITY } from "@openbot/contracts/team-protocol/mcp-sign-in-v1";
 import {
   MEDIA_APPROVAL_CHOICE_CAPABILITY,
@@ -245,6 +256,12 @@ import { PROVIDER_ACCOUNTS_CAPABILITY } from "@openbot/contracts/team-protocol/p
 import { PROVIDERS_ADMIN_CAPABILITY } from "@openbot/contracts/team-protocol/providers-v1";
 import { TEAM_QUEUE_EDIT_CAPABILITY } from "@openbot/contracts/team-protocol/queue-edit-v1";
 import { REMOTE_CHAT_CONTENT_CAPABILITY } from "@openbot/contracts/team-protocol/remote-chat-content-v1";
+import {
+  type CalendarPageKind,
+  decodeRoutineCalendarPage,
+  ROUTINE_CALENDAR_PAGE_ROUTE,
+  ROUTINE_CALENDAR_PAGES_CAPABILITY,
+} from "@openbot/contracts/team-protocol/routine-calendar-pages-v1";
 import {
   compactRoutineCalendar,
   decodeCompactRoutineCalendar,
@@ -279,6 +296,7 @@ import {
 import { SIGN_IN_RELAY_RETURN_CAPABILITY } from "@openbot/contracts/team-protocol/sign-in-relay-return-v1";
 import { SIGN_IN_RELAY_CAPABILITY } from "@openbot/contracts/team-protocol/sign-in-relay-v1";
 import { SKILL_LEARNING_CAPABILITY } from "@openbot/contracts/team-protocol/skill-learning-v1";
+import { SKILL_LIBRARY_CAPABILITY } from "@openbot/contracts/team-protocol/skill-library-v1";
 import { SKILLS_ADMIN_CAPABILITY } from "@openbot/contracts/team-protocol/skills-admin-v1";
 import { STORAGE_DISK_CAPABILITY, STORAGE_DISK_ROUTES } from "@openbot/contracts/team-protocol/storage-disk-v1";
 import {
@@ -307,6 +325,7 @@ import { WORKFLOWS_GITHUB_CAPABILITY } from "@openbot/contracts/team-protocol/wo
 import { WORKFLOWS_MEDIA_SIZE_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-media-size-v1";
 import { WORKFLOWS_MEDIA_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-media-v1";
 import { WORKFLOWS_PAUSE_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-pause-v1";
+import { WORKFLOWS_TELEGRAM_DIRECT_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-telegram-direct-v1";
 import { WORKFLOWS_CAPABILITY } from "@openbot/contracts/team-protocol/workflows-v1";
 import { WORKSPACE_ONLY_PROCESS_LIMIT_CAPABILITY } from "@openbot/contracts/team-protocol/workspace-only-process-limit-v1";
 import type { MobileTextKey } from "@openbot/i18n/mobile";
@@ -328,6 +347,7 @@ import {
 import {
   buildRoutineCalendar,
   type RoutineCalendarSource,
+  readCalendarRecords,
   splitHostRoutineCalendar,
 } from "@openbot/team-client/routine-calendar";
 import {
@@ -402,6 +422,7 @@ import {
   listHostedSites,
   listHostVault,
   listHostVaultCodes,
+  listLibrarySkills,
   listMcpServers,
   listMcpSignIns,
   listPasswordManagers,
@@ -409,6 +430,7 @@ import {
   listRoutineResultOptions,
   listSharedTables,
   manageOpenBotMcp,
+  mcpSignInApp,
   meetModelSettings,
   messagingConnectorAddOrchestrator,
   messagingConnectorComplete,
@@ -431,6 +453,7 @@ import {
   removeChannelFolder,
   removeNotificationException as removeHostNotificationException,
   removeMcpServer,
+  removeMcpSignInApp,
   requestHostRestart,
   resetAgentSessionSetting,
   rotateEventRoutineSecret,
@@ -439,6 +462,7 @@ import {
   saveSkillSuggestion as saveHostSkillSuggestion,
   saveHostVaultItem,
   saveMcpServer,
+  saveMcpSignInApp,
   setAgentHidden,
   setAgentNotificationLevel,
   setAgentProviderAccount,
@@ -513,6 +537,7 @@ import {
   clearAgentContext,
   deleteAgentThread,
   discardAgentImport,
+  discardAttachmentDraft,
   discardInstanceTransfer,
   downloadInstanceTransfer,
   instanceTransferSizeRefusal,
@@ -547,10 +572,12 @@ import {
   stopRoutineRun,
   type TeamApiRequest,
   TeamRequestError,
+  uploadAttachmentDraft,
 } from "@openbot/team-client/team-api-requests";
 import type { QueryClient } from "@tanstack/react-query";
 import { Effect } from "effect";
 import * as Crypto from "expo-crypto";
+import { createEmailHost } from "@/features/email/api/email-host";
 import { createProviderAdmin } from "@/features/servers/model/provider-admin";
 import { savedAgentAvatar, saveUploadedAvatar } from "@/features/workspace/model/agent-avatar-cache";
 import { isConnectionStop } from "@/features/workspace/model/connection-waits";
@@ -564,6 +591,7 @@ import {
   requireCapability,
   type ServerCapabilities,
 } from "@/features/workspace/model/server-capabilities";
+import { loadNewestAgentTasks } from "@/features/workspace/model/task-cache";
 import { runTeamRequest } from "@/features/workspace/model/team-request";
 import { decodeAgentSummaries, ignoreResponse } from "@/features/workspace/model/workspace-records";
 import type {
@@ -659,6 +687,7 @@ type HostRequestActions = Pick<
   | "askSideQuestion"
   | "respondToTaskPrompt"
   | "loadAgentSkills"
+  | "loadSkillLibrary"
   | "installAgentSkill"
   | "setAgentSkillEnabled"
   | "uninstallAgentSkill"
@@ -842,6 +871,7 @@ type HostRequestActions = Pick<
   | "loadServerRelease"
   | "checkServerRelease"
   | "loadHostedSites"
+  | "emailHost"
   | "deleteHostedSite"
   | "providerAdmin"
   | "manageOpenBotMcp"
@@ -852,6 +882,9 @@ type HostRequestActions = Pick<
   | "testMcpServer"
   | "listMcpSignIns"
   | "signOutMcpServer"
+  | "loadMcpSignInApp"
+  | "saveMcpSignInApp"
+  | "removeMcpSignInApp"
   | "loadMcpAccess"
   | "setMcpAccess"
   | "setAgentSessionSetting"
@@ -977,6 +1010,8 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
       has(serverId, WORKFLOWS_CAPABILITY) &&
       has(serverId, WORKFLOWS_CHATS_CAPABILITY) &&
       has(serverId, ROUTINE_RESULTS_CAPABILITY),
+    canUseWorkflowTelegramDirect: (serverId) =>
+      has(serverId, WORKFLOWS_CAPABILITY) && has(serverId, WORKFLOWS_TELEGRAM_DIRECT_CAPABILITY),
     canUseWorkflowMedia: (serverId) => has(serverId, WORKFLOWS_CAPABILITY) && has(serverId, WORKFLOWS_MEDIA_CAPABILITY),
     canUseWorkflowMediaSize: (serverId) =>
       has(serverId, WORKFLOWS_CAPABILITY) &&
@@ -992,7 +1027,21 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
     canUseDashboard: (serverId) => has(serverId, DASHBOARD_CAPABILITY),
     canRefreshDashboardCard: (serverId) => has(serverId, DASHBOARD_REFRESH_CAPABILITY),
     canUseCustomWidgets: (serverId) => has(serverId, CUSTOM_WIDGETS_CAPABILITY),
-    canLoadRoutineCalendar: (serverId) => has(serverId, ROUTINE_CALENDAR_CAPABILITY),
+    canLoadRoutineCalendar: (serverId) =>
+      has(serverId, ROUTINE_CALENDAR_PAGES_CAPABILITY) || has(serverId, ROUTINE_CALENDAR_CAPABILITY),
+    canUseEmail: (serverId) => has(serverId, EMAIL_CAPABILITY),
+    canSuggestEmailReplies: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_SUGGEST_CAPABILITY),
+    canAttachEmailFiles: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_FILES_CAPABILITY),
+    canUseEmailTemplates: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_TEMPLATES_CAPABILITY),
+    canUseEmailDrafts: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_DRAFTS_CAPABILITY),
+    canAddEmailAccounts: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_MULTI_ACCOUNT_CAPABILITY),
+    canOrderEmail: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_ORDER_CAPABILITY),
+    canFollowEmailSync: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_SYNC_CAPABILITY),
+    canSendEmailBcc: (serverId) => has(serverId, EMAIL_CAPABILITY) && has(serverId, EMAIL_BCC_CAPABILITY),
+    canUseEmailSignatureCards: (serverId) =>
+      has(serverId, EMAIL_CAPABILITY) &&
+      has(serverId, EMAIL_TEMPLATES_CAPABILITY) &&
+      has(serverId, EMAIL_SIGNATURE_CARDS_CAPABILITY),
     canControlComputer: (serverId) => has(serverId, REMOTE_DESKTOP_CAPABILITY),
     canSetAgentNotificationLevel: (serverId) => has(serverId, AGENT_NOTIFICATION_LEVELS_CAPABILITY),
     canSetNotificationRules: (serverId) => has(serverId, NOTIFICATION_RULES_CAPABILITY),
@@ -1025,6 +1074,7 @@ export function createHostRequestChecks(capabilities: ServerCapabilities): HostR
 }
 
 export function createHostRequestActions({
+  whenConnected,
   request,
   teamApi,
   queryClient,
@@ -1034,6 +1084,7 @@ export function createHostRequestActions({
   largeAttachmentDownloads,
   synced,
 }: {
+  whenConnected: (serverId: string) => Promise<void>;
   request: WorkspaceRequest;
   teamApi: (serverId: string, onUploadProgress?: (fraction: number) => void) => TeamApiRequest;
   queryClient: QueryClient;
@@ -1089,6 +1140,23 @@ export function createHostRequestActions({
         pausedDayTimeZone,
       ),
     );
+  const calendarPage = (
+    serverId: string,
+    input: RoutineCalendarInput,
+    kind: CalendarPageKind,
+    cursor?: string | null,
+  ) =>
+    sharedRoutineReads(queryScope, serverId, teamApi(serverId), false)(
+      "POST",
+      ROUTINE_CALENDAR_PAGE_ROUTE,
+      decodeRoutineCalendarPage,
+      {
+        ...hostCalendarRange(input),
+        kind,
+        ...(kind === "week" || kind === "day" ? { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
+    );
   const hostRoutineCalendar = (
     input: RoutineCalendarInput,
     serverId: string,
@@ -1097,11 +1165,16 @@ export function createHostRequestActions({
   ) =>
     splitHostRoutineCalendar(
       (range) =>
-        teamApi(serverId)("POST", ROUTINE_CALENDAR_ROUTES.calendar, decodeCompactRoutineCalendar, {
-          ...hostCalendarRange(range),
-          ...(upcomingRunLimit === undefined ? {} : { upcomingRunLimit }),
-          ...(pausedDayTimeZone === undefined ? {} : { pausedDayTimeZone }),
-        }),
+        sharedRoutineReads(queryScope, serverId, teamApi(serverId), false)(
+          "POST",
+          ROUTINE_CALENDAR_ROUTES.calendar,
+          decodeCompactRoutineCalendar,
+          {
+            ...hostCalendarRange(range),
+            ...(upcomingRunLimit === undefined ? {} : { upcomingRunLimit }),
+            ...(pausedDayTimeZone === undefined ? {} : { pausedDayTimeZone }),
+          },
+        ),
       input,
       upcomingRunLimit,
     );
@@ -1231,6 +1304,9 @@ export function createHostRequestActions({
     capabilityApi(serverId, HOST_RELEASE_CAPABILITY, "mobile.server.update.unavailable");
   const sitesApi = (serverId: string) =>
     capabilityApi(serverId, HOSTED_SITES_CAPABILITY, "mobile.server.sites.unsupported");
+  const emailApi = (serverId: string) => capabilityApi(serverId, EMAIL_CAPABILITY, "mobile.email.unsupported");
+  const mcpSignInAppApi = (serverId: string) =>
+    capabilityApi(serverId, MCP_SIGN_IN_APP_CAPABILITY, "mobile.server.mcp.unsupported");
   const mcpAdmin = (serverId: string) =>
     capabilityApi(serverId, MCP_SERVERS_CAPABILITY, "mobile.server.mcp.unsupported");
   function memoryRequest(serverId: string): AgentMemoriesRequest<TeamRequestError> {
@@ -1557,6 +1633,23 @@ export function createHostRequestActions({
     loadServerRelease: async (serverId) => runTeamRequest(getHostReleaseStatus(releaseApi(serverId))),
     checkServerRelease: async (serverId) => runTeamRequest(checkHostRelease(releaseApi(serverId))),
     loadHostedSites: async (serverId) => runTeamRequest(listHostedSites(sitesApi(serverId))),
+    emailHost: (serverId) =>
+      createEmailHost({
+        request: emailApi(serverId),
+        attachment: (input, download) =>
+          request(
+            "POST",
+            EMAIL_ROUTES.attachment,
+            (value) => decodeHostFile(value, download?.file),
+            decodeTeamProtocolV2Json(input),
+            serverId,
+            undefined,
+            undefined,
+            download,
+          ),
+        addFile: (file) => runTeamRequest(uploadAttachmentDraft(emailApi(serverId), file)),
+        discardFile: (id) => runTeamRequest(discardAttachmentDraft(emailApi(serverId), id)),
+      }),
     deleteHostedSite: async (siteId, serverId) => runTeamRequest(deleteHostedSite(sitesApi(serverId), siteId)),
     providerAdmin: (serverId) =>
       createProviderAdmin(
@@ -1582,6 +1675,11 @@ export function createHostRequestActions({
           mcpServerId,
         }),
       ),
+    loadMcpSignInApp: async (mcpServerId, serverId) =>
+      runTeamRequest(mcpSignInApp(mcpSignInAppApi(serverId), { mcpServerId })),
+    saveMcpSignInApp: async (input, serverId) => runTeamRequest(saveMcpSignInApp(mcpSignInAppApi(serverId), input)),
+    removeMcpSignInApp: async (mcpServerId, serverId) =>
+      runTeamRequest(removeMcpSignInApp(mcpSignInAppApi(serverId), { mcpServerId })),
     loadMcpAccess: async (serverId) => runTeamRequest(getHostMcpAccess(mcpAccessAdmin(serverId))),
     setMcpAccess: async (input, serverId) => runTeamRequest(setHostMcpAccess(mcpAccessAdmin(serverId), input)),
     loadAgentSessionSettings: async (agentId, serverId) =>
@@ -1834,7 +1932,20 @@ export function createHostRequestActions({
             serverId,
           ),
       ),
-    loadRoutineCalendar: async (input, serverId, owners, upcomingRunLimit) => {
+    loadRoutineCalendar: async (input, serverId, owners, upcomingRunLimit, preview) => {
+      await whenConnected(serverId);
+      if (has(serverId, ROUTINE_CALENDAR_PAGES_CAPABILITY)) {
+        if (preview) return calendarPage(serverId, input, preview);
+        const calendar = await runTeamRequest(
+          readCalendarRecords(input, (cursor) =>
+            Effect.tryPromise({
+              try: () => calendarPage(serverId, input, "records", cursor),
+              catch: (cause) => new TeamRequestError({ cause }),
+            }),
+          ),
+        );
+        return owners ? ownersCalendar(calendar, owners) : calendar;
+      }
       const compact = has(serverId, ROUTINE_CALENDAR_CAPABILITY)
         ? await hostRoutineCalendar(input, serverId, upcomingRunLimit)
         : null;
@@ -1842,9 +1953,15 @@ export function createHostRequestActions({
         const calendar = routineCalendarOfCompact(compact);
         return owners ? ownersCalendar(calendar, owners) : calendar;
       }
-      return builtRoutineCalendar(input, serverId, owners, upcomingRunLimit);
+      const range = preview === "widget" ? { ...input, from: new Date(Date.now() + 1000).toISOString() } : input;
+      return builtRoutineCalendar(range, serverId, owners, upcomingRunLimit);
     },
-    loadCompactRoutineCalendar: async (input, serverId) => {
+    loadCompactRoutineCalendar: async (input, serverId, day) => {
+      await whenConnected(serverId);
+      if (has(serverId, ROUTINE_CALENDAR_PAGES_CAPABILITY)) {
+        const page = await calendarPage(serverId, input, day ? "day" : "week", day?.cursor);
+        return { ...compactRoutineCalendar(page), days: page.days, total: page.total, next: page.next };
+      }
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const fromHost = has(serverId, ROUTINE_CALENDAR_CAPABILITY)
         ? await hostRoutineCalendar(input, serverId, undefined, timeZone)
@@ -1873,12 +1990,15 @@ export function createHostRequestActions({
         serverId,
       );
     },
-    loadAgentTasks: async (agentId, serverId) => {
-      const snapshot = await runTeamRequest(listAgentTasks(tasksApi(serverId), agentId));
-      if (!has(serverId, AGENT_THREAD_BRANCHES_CAPABILITY)) return snapshot;
-      const links = await runTeamRequest(listAgentThreadBranches(threadBranchesApi(serverId), agentId));
-      return withAgentThreadBranches(snapshot, links);
-    },
+    loadAgentTasks: (agentId, serverId) =>
+      loadNewestAgentTasks(
+        queryClient,
+        queryKeys.agentTasks(queryScope, serverId, agentId),
+        () => runTeamRequest(listAgentTasks(tasksApi(serverId), agentId)),
+        has(serverId, AGENT_THREAD_BRANCHES_CAPABILITY)
+          ? () => runTeamRequest(listAgentThreadBranches(threadBranchesApi(serverId), agentId))
+          : undefined,
+      ),
     followUpStatus: (serverId, preferences) =>
       requestFollowUpStatus(capabilityApi(serverId, FOLLOW_UPS_CAPABILITY, "error.agent.followUpsRead"), preferences),
     followUpServer: (serverId, change) =>
@@ -1979,6 +2099,10 @@ export function createHostRequestActions({
         ? request("GET", TEAM_API_ROUTES.agent.skills(agentId), decodeInstalledSkills, undefined, serverId)
         : null;
     },
+    loadSkillLibrary: async (serverId) =>
+      runTeamRequest(
+        listLibrarySkills(capabilityApi(serverId, SKILL_LIBRARY_CAPABILITY, "mobile.agent.skill.manageUnsupported")),
+      ),
     installAgentSkill: async (input, serverId) => runTeamRequest(installAgentSkill(skillsAdmin(serverId), input)),
     setAgentSkillEnabled: async (input, serverId) => runTeamRequest(setAgentSkillEnabled(skillsAdmin(serverId), input)),
     uninstallAgentSkill: async (input, serverId) => runTeamRequest(uninstallAgentSkill(skillsAdmin(serverId), input)),
@@ -2529,7 +2653,7 @@ export function createHostRequestActions({
   return { checks, actions };
 }
 
-const OLDER_HOST_CALENDAR_REQUESTS = 24;
+const OLDER_HOST_CALENDAR_REQUESTS = 4;
 
 function hostCalendarRange(input: RoutineCalendarInput): { from: string; to: string } {
   const from = Date.parse(input.from);

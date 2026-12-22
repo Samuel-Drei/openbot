@@ -96,6 +96,14 @@ export const messages = {
     "{name}: Nur die ersten {limit} seiner {total} Fähigkeiten sind in der Datei, da ein Agent {limit} Fähigkeiten haben kann.",
   "error.import.transferFilesGone":
     "{number} Dateien wurden während des Exports gelöscht und sind daher nicht in der Datei.",
+  "error.import.transferFileBusy":
+    "Ein anderes Programm verwendet „{item}“, daher kann der Export es nicht lesen. Schließe dieses Programm und versuche es dann erneut.",
+  "error.import.transferFileNoAccess":
+    "OpenBot hat keine Berechtigung, „{item}“ zu lesen. Ändere die Berechtigungen und versuche es dann erneut.",
+  "error.import.transferFilePathLong":
+    "Der Pfad von „{item}“ ist zu lang, daher kann der Export es nicht lesen. Verschiebe es oder benenne es um, damit der Pfad kürzer wird, und versuche es dann erneut.",
+  "error.import.transferFileUnreadable":
+    "Der Export kann „{item}“ nicht lesen. Schließe die Programme, die es verwenden, oder verschiebe es aus diesem Ordner, und versuche es dann erneut.",
   "error.import.transferProviderKey": "{name}: Gib den API-Schlüssel in den Einstellungen erneut ein.",
   "error.import.transferAgentEnv": "{name}: Gib die Werte von {names} in den Einstellungen erneut ein.",
   "error.import.transferMcpValues":
@@ -108,4 +116,6 @@ export const messages = {
     "{number} Dateien im gemeinsamen Ordner sind hier schon vorhanden und bleiben unverändert.",
   "error.import.transferPartSkipped":
     "Einige Teile der Datei konnten nicht importiert werden. Die anderen Teile sind auf diesem Server, also importiere die Datei nicht noch einmal.",
+  "error.import.transferStalled":
+    "Der Upload wurde angehalten, weil der Server nicht geantwortet hat. Prüfe die Verbindung und versuche es noch einmal.",
 } as const satisfies PartialTranslation<typeof source>;

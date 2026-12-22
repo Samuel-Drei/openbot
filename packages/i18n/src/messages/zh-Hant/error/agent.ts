@@ -11,6 +11,8 @@ export const messages = {
   "error.agent.historyArgumentsInvalid":
     "歷史記錄引數不正確：{detail} 請更正引數後重試。openbot.tool_describe 可提供架構。",
   "error.agent.toolRequestInvalid": "工具發現的引數無效。請使用宣告的結構和原始的限定工具名稱。",
+  "error.agent.mcpTaskToolsOff":
+    "工具未執行。在其他伺服器或應用傳送的任務中，OpenBot 工具已關閉。只有傳送方的存取權限允許時，委派才會執行。不要在該任務中嘗試其他 OpenBot 工具。以文字給出你的回答。如果傳送該任務的伺服器有接受檔案的工具，你可以用它傳送檔案。",
   "error.agent.toolCallArgumentsNotObject":
     "工具未執行。在 tool_call 中，arguments 必須是 JSON 物件，而不是文字。請將 arguments 作為物件，再次傳送呼叫。",
   "error.agent.toolCallDiscoveryTool":
@@ -77,6 +79,7 @@ export const messages = {
     "你的模型「{model}」目前不在模型清單中，因此新智慧體無法使用它啟動。請幾秒後重試，或將 provider 和 model 設為 list_models 顯示的模型。",
   "error.agent.reasoningEffortUnsupported": "模型「{model}」不支援「{effort}」推理強度。可用的強度有：{efforts}。",
   "error.agent.reasoningEffortNotConfigurable": "模型「{model}」沒有推理強度設定，因此無法更改其推理強度。",
+  "error.agent.providerNotConnected": "{provider} 未連線。請在「伺服器設定 > 供應商」中連線。",
   "error.agent.noStartingModelInSettings":
     "{provider} 沒有可用的模型，其他已登入的供應商也沒有。請登入一個供應商，或在「伺服器設定 > 供應商」中更改預設供應商。",
   "error.agent.noStartingModel":
@@ -130,6 +133,7 @@ export const messages = {
   "error.agent.profileNotStarted": "供應商未能開始生成資料。",
   "error.agent.deletionBusy": "智慧體正在刪除中。",
   "error.agent.stopBeforeDelete": "請先停止該助手並取消其排隊訊息，再刪除它。",
+  "error.agent.setupGuideProtected": "你可以隱藏或移動 OpenBot 助手，但無法將其刪除。",
   "error.agent.deleteIncomplete": "無法完全移除該助手的資料。請重試刪除該助手。",
   "error.agent.deleteFolderInUse":
     "另一個助手的工作仍在使用此助手的資料夾。請在該工作結束後，或重新啟動 OpenBot 後，再次刪除此助手。",
@@ -215,6 +219,7 @@ export const messages = {
     "Windows 返回了空影像。請讓使用者解鎖電腦並關閉受保護的內容。組織的策略也可能阻止螢幕擷取。",
   "error.agent.screenCaptureFailed": "螢幕擷取失敗。請重試。",
   "error.agent.screenCaptureDenied": "桌面沒有允許 OpenBot 截圖。在桌面的隱私設定中允許 OpenBot 截圖，然後重試。",
+  "error.agent.screenCaptureMonitorUnknown": "OpenBot 無法判斷系統擷取的是哪個顯示器。請改為將截圖附加到對話中。",
   "error.agent.terminalNoAgent": "此助手的資料夾不在這台電腦上。",
   "error.agent.terminalFailed": "無法啟動終端。",
   "error.agent.retryUnavailable": "現在無法重試此輪。",

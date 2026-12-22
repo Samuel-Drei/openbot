@@ -235,6 +235,8 @@ export const messages = {
   "error.backend.interruptSharedWork":
     "รอบของเอเจนต์นี้ทำงานกับข้อความของคุณและข้อความจากผู้ใช้หรือเอเจนต์อื่นด้วย เฉพาะผู้ใช้เท่านั้นที่หยุดได้ โดยใช้ หยุดเอเจนต์ ในแชทของเอเจนต์นั้น",
   "error.backend.interruptStarting": "เอเจนต์นี้ยังกำลังเริ่มรอบ ลองอีกครั้งหลังจากรอบเริ่มแล้ว",
+  "error.backend.interruptStartingCancelled":
+    "ยกเลิกคำขอของคุณที่อยู่ในคิวแล้ว รอบยังอยู่ระหว่างเริ่มต้น หากต้องการหยุดรอบนี้ ให้ลองอีกครั้งหลังจากรอบเริ่มแล้ว",
   "error.backend.interruptNoSession": "OpenBot ขัดจังหวะเอเจนต์นี้ไม่ได้ เพราะเซสชันของผู้ให้บริการไม่พร้อมใช้งาน",
   "error.backend.memoryTextRequired": "ต้องระบุข้อความความจำ",
   "error.backend.memoryTextTooLong": "ข้อความความจำยาวเกินไป",
@@ -251,6 +253,8 @@ export const messages = {
   "error.backend.agentWaitNoRequest": "การรอต้องมีข้อความเพื่อทำต่อ รอบนี้ไม่มีข้อความ",
   "error.backend.agentWaitOwnChatOnly": "เปิดการรอในแชทของคุณเองหรือในเธรดย่อย ช่องหรือบทสนทนาในแอปส่งข้อความรอไม่ได้",
   "error.backend.agentWaitNoteRequired": "ใส่โน้ตสั้น ๆ ที่บอกว่ารอเพื่ออะไร",
+  "error.backend.agentWaitUnknownFields":
+    "{fields} ไม่ใช่ฟิลด์ของ openbot.await_event ใส่เฉพาะ note และ routineId หากจำเป็น OpenBot จะสร้าง waitId และส่งกลับในผลลัพธ์",
   "error.backend.agentWaitRoutineGone": "เอเจนต์นี้ไม่มีงานประจำที่มี id นี้",
   "error.backend.agentWaitNoRoutine":
     "เฉพาะการรันงานประจำของคุณเท่านั้นที่ปลุกการรอได้ และคุณไม่มีงานประจำ สร้างด้วย openbot.create_routine แล้วเปิดการรอ",
@@ -291,6 +295,8 @@ export const messages = {
   "error.backend.mcpSignInAppSecretMissing":
     "เซิร์ฟเวอร์ลงชื่อเข้าใช้ต้องใช้ client secret ป้อน client secret ในแอปลงชื่อเข้าใช้ของเซิร์ฟเวอร์นี้ แล้วลงชื่อเข้าใช้อีกครั้ง",
   "error.backend.mcpCommandNotFound": "ไม่พบคำสั่ง: {command}",
+  "error.backend.mcpPaperDesktopMissing":
+    "OpenBot ไม่พบ Paper โปรดติดตั้ง Paper Desktop บนคอมพิวเตอร์ที่ใช้ OpenBot จากนั้นเปิด Paper Desktop เปิดไฟล์ แล้วเชื่อมต่ออีกครั้ง หรือเชื่อมต่อแอป Paper Cloud ซึ่งใช้งานได้โดยไม่ต้องมี Paper Desktop",
   "error.backend.mcpProviderLimit":
     "เอเจนต์นี้ใช้เซิร์ฟเวอร์ MCP ได้จำนวนจำกัด หากต้องการใช้เซิร์ฟเวอร์นี้ ให้ปิดเซิร์ฟเวอร์ MCP ที่เอเจนต์ไม่ต้องใช้",
   "error.backend.mcpRegistrationRefused":
@@ -306,6 +312,8 @@ export const messages = {
   "error.backend.mcpSignInNotWebPage": "ที่อยู่สำหรับลงชื่อเข้าใช้ไม่ใช่หน้าเว็บ",
   "error.backend.mcpSignInRequired": "เซิร์ฟเวอร์นี้ขอให้คุณลงชื่อเข้าใช้ เลือก “ลงชื่อเข้าใช้” เพื่อทำต่อในเบราว์เซอร์",
   "error.backend.mcpSignInOnHost": "เซิร์ฟเวอร์นี้ขอให้ลงชื่อเข้าใช้ ลงชื่อเข้าใช้เซิร์ฟเวอร์ใน OpenBot บนคอมพิวเตอร์โฮสต์",
+  "error.backend.mcpSignInRenewalUnreached":
+    "OpenBot ต่ออายุการลงชื่อเข้าใช้เซิร์ฟเวอร์นี้ไม่ได้ในตอนนี้ เพราะบริการลงชื่อเข้าใช้ของเซิร์ฟเวอร์ไม่ตอบกลับ คุณยังลงชื่อเข้าใช้อยู่ ลองอีกครั้งในอีกไม่กี่นาที",
   "error.backend.mcpSignInNeedsHttps":
     "เซิร์ฟเวอร์นี้ขอให้ลงชื่อเข้าใช้ และ OpenBot ลงชื่อเข้าใช้ผ่าน https เท่านั้น เปลี่ยน URL เป็น {url}",
   "error.backend.mcpSignInOtherAddress": "เซิร์ฟเวอร์นี้ลงชื่อเข้าใช้ได้ที่ {url} เท่านั้น เปลี่ยน URL เป็นที่อยู่นี้ แล้วลงชื่อเข้าใช้อีกครั้ง",
@@ -364,10 +372,14 @@ export const messages = {
   "error.backend.mcpOAuthProxyUnavailable":
     "OpenBot ไม่สามารถเริ่มการเชื่อมต่อลงชื่อเข้าใช้ในเครื่องสำหรับเซิร์ฟเวอร์นี้ได้ รีสตาร์ต OpenBot แล้วลองอีกครั้ง",
   "error.backend.mcpOAuthSignInNeeded": "การลงชื่อเข้าใช้เซิร์ฟเวอร์ MCP นี้สิ้นสุดแล้ว ผู้ใช้ต้องลงชื่อเข้าใช้อีกครั้งใน OpenBot",
+  "error.backend.mcpOAuthRenewalFailed":
+    "OpenBot ต่ออายุการลงชื่อเข้าใช้เซิร์ฟเวอร์ MCP นี้ไม่ได้ในตอนนี้ การลงชื่อเข้าใช้ยังคงอยู่ และคำขอถัดไปจะลองอีกครั้ง หากข้อผิดพลาดนี้ยังเกิดขึ้นต่อ ผู้ใช้สามารถออกจากระบบของเซิร์ฟเวอร์ใน OpenBot แล้วลงชื่อเข้าใช้อีกครั้งได้",
   "error.backend.mcpOAuthRequestRefused":
     "เซิร์ฟเวอร์ MCP ปฏิเสธคำขอนี้ แต่การลงชื่อเข้าใช้ยังใช้งานอยู่ บัญชีอาจใช้เครื่องมือนี้ไม่ได้ หรือการลงชื่อเข้าใช้ไม่ได้ให้สิทธิ์เข้าถึงที่จำเป็นทั้งหมด ผู้ใช้ตรวจสอบแพ็กเกจและสิทธิ์เข้าถึงของบัญชีที่บริการได้ หรือลงชื่อเข้าใช้เซิร์ฟเวอร์อีกครั้งใน OpenBot และอนุญาตสิทธิ์เข้าถึงทั้งหมดที่ขอ",
   "error.backend.mcpOAuthScopeNeeded":
     "เซิร์ฟเวอร์ MCP ต้องการสิทธิ์เข้าถึงสำหรับคำขอนี้มากกว่าที่การลงชื่อเข้าใช้ให้ไว้ การลงชื่อเข้าใช้ยังคงอยู่สำหรับเครื่องมืออื่น ผู้ใช้ต้องลงชื่อเข้าใช้เซิร์ฟเวอร์อีกครั้งใน OpenBot และอนุญาตสิทธิ์เข้าถึงที่ขอ",
+  "error.backend.mcpOAuthScopeUnavailable":
+    "เซิร์ฟเวอร์ MCP ต้องการสิทธิ์เข้าถึงสำหรับคำขอนี้มากกว่าที่การลงชื่อเข้าใช้ Google ของ OpenBot ให้ได้ การลงชื่อเข้าใช้ยังคงอยู่สำหรับเครื่องมืออื่น และการลงชื่อเข้าใช้ใหม่ให้สิทธิ์นี้ไม่ได้ ผู้ใช้ทำการดำเนินการนี้ในแอปเองได้ เช่น บนหน้าเว็บของแอป หรือบันทึกแอปลงชื่อเข้าใช้ของตัวเองสำหรับเซิร์ฟเวอร์นี้ใน OpenBot",
   "error.backend.mcpServerUnreachable": "OpenBot ไม่สามารถเข้าถึงเซิร์ฟเวอร์ได้ ตรวจสอบ URL และเครือข่ายของคุณ",
   "error.backend.mcpServerCertificateUntrusted":
     "OpenBot ไม่เชื่อถือใบรับรองความปลอดภัยของเซิร์ฟเวอร์นี้ ตรวจสอบว่าคอมพิวเตอร์ที่รัน OpenBot เชื่อถือใบรับรองนี้ หากคุณตั้งให้เชื่อถือหลังจาก OpenBot เริ่มทำงาน ให้ปิด OpenBot บนคอมพิวเตอร์เครื่องนั้นแล้วเปิดใหม่",
@@ -518,6 +530,8 @@ export const messages = {
   "error.backend.browserTypingFocusMoved": "หน้าเว็บย้ายโฟกัสออกจากเป้าหมายก่อนพิมพ์ ไม่ได้พิมพ์สิ่งใด ถ่ายสแนปช็อตใหม่",
   "error.backend.browserTypingFocusMovedWhileTyping":
     "หน้าเว็บย้ายโฟกัสออกก่อนที่จะพิมพ์ข้อความครบ ในช่องมีเพียงส่วนแรกของข้อความ ถ่ายสแนปช็อตใหม่และตรวจสอบช่องก่อนพิมพ์อีกครั้ง",
+  "error.backend.browserScreenshotViewportCut":
+    "ภาพหน้าจอแสดงวิวพอร์ตที่จำลองไม่ครบ เพราะมุมมองเบราว์เซอร์เปลี่ยนขนาดระหว่างการจับภาพ ถ่ายภาพหน้าจออีกครั้ง",
   "error.backend.browserTypingSubmitSkipped":
     "ข้อความอยู่ในช่องแล้ว แต่หน้าเว็บย้ายโฟกัสออก จึงไม่ได้ส่ง Enter ห้ามพิมพ์ข้อความซ้ำ ถ่ายสแนปช็อตใหม่",
   "error.backend.mcpServerHttpCredentials": "เซิร์ฟเวอร์ตอบ {status} ตรวจสอบคีย์ API หรือข้อมูลรับรองอื่น",

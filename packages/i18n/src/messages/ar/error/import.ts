@@ -100,6 +100,13 @@ export const messages = {
   "error.import.transferSkillLimit":
     "{name}: يحتوي الملف على أول {limit} من مهاراته البالغة {total} فقط، لأن الوكيل يمكن أن يمتلك {limit} مهارة.",
   "error.import.transferFilesGone": "حُذف {number} من الملفات أثناء تشغيل التصدير، لذا ليست في الملف.",
+  "error.import.transferFileBusy":
+    "يستخدم برنامج آخر «{item}»، لذا لا يمكن للتصدير قراءته. أغلق ذلك البرنامج، ثم حاول مرة أخرى.",
+  "error.import.transferFileNoAccess": "لا يملك OpenBot إذنًا لقراءة «{item}». غيّر الأذونات، ثم حاول مرة أخرى.",
+  "error.import.transferFilePathLong":
+    "مسار «{item}» طويل جدًا، لذا لا يمكن للتصدير قراءته. انقله أو أعد تسميته لتقصير المسار، ثم حاول مرة أخرى.",
+  "error.import.transferFileUnreadable":
+    "لا يمكن للتصدير قراءة «{item}». أغلق البرامج التي تستخدمه أو انقله خارج هذا المجلد، ثم حاول مرة أخرى.",
   "error.import.transferProviderKey": "{name}: أدخل مفتاح API الخاص به مرة أخرى في الإعدادات.",
   "error.import.transferAgentEnv": "{name}: أدخل قيم {names} مرة أخرى في الإعدادات.",
   "error.import.transferMcpValues":
@@ -110,4 +117,5 @@ export const messages = {
   "error.import.transferSharedKept": "{number} من الملفات في المجلد المشترك موجودة هنا بالفعل، لذا تبقى كما هي.",
   "error.import.transferPartSkipped":
     "تعذّر استيراد بعض أجزاء الملف. الأجزاء الأخرى موجودة على هذا الخادم، لذا لا تستورد الملف مرة أخرى.",
+  "error.import.transferStalled": "توقف الرفع لأن الخادم لم يستجب. تحقّق من الاتصال، ثم حاول مرة أخرى.",
 } as const satisfies PartialTranslation<typeof source>;

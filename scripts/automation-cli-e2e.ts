@@ -110,7 +110,9 @@ const routines = new Map<string, Routine>();
 const instructions = new Map<string, string>([["agent-ada", "# Ada\nBe brief."]]);
 let busy = false;
 let approvalCommand: string | null = null;
+let openQuestion: { detached?: true } | null = null;
 let automationRunsPerHour = DEFAULT_AGENT_DEFAULTS.automationRunsPerHour;
+let turnedOff: ReadonlySet<string> | undefined;
 
 const options: AutomationServerOptions = {
   root,
@@ -122,6 +124,7 @@ const options: AutomationServerOptions = {
       : models,
   poolModel: (provider, id) =>
     provider === "codex" && id === "gpt-pool-1" ? model("codex", "gpt-pool-1", "medium", ["low", "medium"]) : undefined,
+  hiddenModels: () => turnedOff,
   providerStatuses: () => [{ id: "opencode", state: "not-installed", message: null }],
   listRoutines: (agentId) => [...routines.values()].filter((routine) => routine.agentId === agentId),
   createRoutine: (input) => {
@@ -204,7 +207,16 @@ const options: AutomationServerOptions = {
   getLocalAttention: (agentId) => {
     const waiting = Array.from(deliveries.values()).at(-1)?.attention === agentId;
     return {
-      prompts: [],
+      prompts: openQuestion
+        ? [
+            {
+              requestId: "prompt-1",
+              requiresOpenBot: false,
+              questions: [{ id: "build", header: "Build", question: "Which build?", isSecret: false, options: null }],
+              ...openQuestion,
+            },
+          ]
+        : [],
       approvals:
         waiting && approvalCommand
           ? [
@@ -349,7 +361,10 @@ function jsonCase(name: string, args: string[], exit: number, expected: Record<s
     input,
   );
 }
-async function postSettings(agentId: string, body: Pick<UpdateAgentInput, "reasoningEffort">): Promise<number> {
+async function postSettings(
+  agentId: string,
+  body: Pick<UpdateAgentInput, "reasoningEffort"> | Pick<UpdateAgentInput, "provider">,
+): Promise<number> {
   return post(`/v1/agents/${agentId}/settings`, body);
 }
 interface RawRequest {
@@ -360,6 +375,7 @@ interface RawRequest {
   text?: string;
   expected?: string;
   reasoningEffort?: UpdateAgentInput["reasoningEffort"];
+  provider?: UpdateAgentInput["provider"];
 }
 
 function connectionValue(file: "url" | "token") {
@@ -420,6 +436,20 @@ try {
     3,
     (run) => parsed(run).state === "needs-person",
   );
+  openQuestion = { detached: true };
+  await jsonCase(
+    "A question that no longer holds the turn does not stop the wait",
+    ["run", "Ada", "go on", "--wait"],
+    0,
+    {
+      status: "completed",
+    },
+  );
+  openQuestion = {};
+  await jsonCase("A question with no mark stops the wait", ["run", "Ada", "hold", "--wait"], 3, {
+    state: "needs-person",
+  });
+  openQuestion = null;
   await check("status of an unknown delivery exits 1", ["status", "Ada", "delivery-404"], 1, (run) => {
     return run.stderr.length > 0;
   });
@@ -484,6 +514,14 @@ try {
     name: "an effort change checks the models of the agent's own account",
     passed: effortStatus === 200 && updates.at(-1)?.agentId === "agent-cy" && updates.at(-1)?.reasoningEffort === "max",
     detail: { effortStatus, update: updates.at(-1) },
+  });
+  turnedOff = new Set(["claude-sonnet-5-5"]);
+  const shownStatus = await postSettings("agent-ada", { provider: "claude" });
+  turnedOff = undefined;
+  checks.push({
+    name: "a provider-only change skips a model that an admin turned off",
+    passed: shownStatus === 200 && updates.at(-1)?.provider === "claude" && updates.at(-1)?.model === "claude-opus-5-5",
+    detail: { shownStatus, update: updates.at(-1) },
   });
   const updateCount = updates.length;
   await check(

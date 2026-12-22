@@ -43,6 +43,7 @@ export const messages = {
   "conversation.direct.send": "Kirim pesan langsung",
   "conversation.header.settings": "Lihat pengaturan agen",
   "conversation.header.mainChat": "Buka obrolan utama",
+  "conversation.newChat.mainChatStarted": "Obrolan baru dimulai di obrolan utama. Utas samping ini tidak berubah.",
   "conversation.header.resumeRemote": "Lanjutkan kendali jarak jauh",
   "conversation.header.openRemote": "Buka kendali jarak jauh",
   "conversation.header.publish": "Terbitkan agen",
@@ -52,6 +53,10 @@ export const messages = {
   "conversation.header.modelNextTurn": "Setelah giliran ini",
   "conversation.header.modelNextTurnDetail":
     "{running} menyelesaikan giliran ini. {next} mulai pada giliran berikutnya.",
+  "conversation.header.modelAfterThreads": "Setelah utas samping",
+  "conversation.header.modelAfterThreadsDetail":
+    "{next} dimulai saat utas samping selesai. Sampai saat itu, pesan baru menunggu.",
+  "conversation.header.modelKeepRunning": "Pertahankan {running}",
   "conversation.sidePanel.label": "Panel samping",
   "conversation.sidePanel.open": "Buka panel samping",
   "conversation.sidePanel.close": "Tutup panel samping",

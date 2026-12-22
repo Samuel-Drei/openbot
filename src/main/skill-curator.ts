@@ -58,9 +58,9 @@ export class SkillCurator {
   watch(learner: SkillLearner): SkillLearner {
     return {
       read: (skillId) => learner.read(skillId),
-      save: (agentId, draft) =>
+      save: (agentId, draft, source) =>
         learner
-          .save(agentId, draft)
+          .save(agentId, draft, source)
           .pipe(
             Effect.tap((event) =>
               draft.action === "create" || this.#tracks(agentId, event.skillId)
