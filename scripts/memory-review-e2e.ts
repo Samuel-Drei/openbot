@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -51,8 +52,8 @@ const { USER_BROWSING_RETENTION_MS, UserBrowsingLog } = await import("../src/bac
 const { OpenBotDatabase } = await import("../src/backend/openbot-database");
 
 interface FakeCall {
-  tool: "remember" | "search_memories" | "revise_skill";
-  arguments: Record<string, string | number>;
+  tool: "remember" | "search_memories" | "revise_skill" | "send_message";
+  arguments: Record<string, string | number | string[]>;
 }
 
 const calls = (...items: FakeCall[]) => `<<CALLS${JSON.stringify(items)}CALLS>>`;
@@ -1763,6 +1764,78 @@ try {
       return { privateDraft: true, feedback: true, additionalReviews: 0 };
     },
   );
+  await check("requests from a channel and from a teammate get a review, an isolated channel does not", async () => {
+    control({ operations: [] });
+    const person = { id: SIGNED_OUT_CHANNEL_MEMBER_ID, name: "Person" };
+    const member = await createAgent("Member");
+    const asker = await createAgent("Asker");
+    const askChannel = async (name: string, isolated: boolean) => {
+      const channelId = randomUUID();
+      await runCauseEffect(
+        service.channels.command(
+          {
+            type: "save",
+            operationId: randomUUID(),
+            channelId,
+            draft: {
+              name,
+              title: "",
+              instructions: "Ship the release.",
+              members: [{ agentId: member.id }],
+              leadAgentId: member.id,
+              isolated,
+            },
+          },
+          person,
+        ),
+      );
+      for (let index = 1; index <= 3; index += 1) {
+        const before = logged("turn").length;
+        await runCauseEffect(
+          service.channels.command(
+            {
+              type: "send",
+              operationId: randomUUID(),
+              channelId,
+              text: `${name} request ${index}.`,
+              recipientAgentId: member.id,
+              replyToMessageId: null,
+              attachmentDraftIds: [],
+            },
+            person,
+          ),
+        );
+        await waitFor(`${name} request ${index} to end`, () => logged("turn").length > before);
+        await waitFor(`${member.name} to be idle`, () =>
+          service.listQueue(member.id).deliveries.every((delivery) => ended(delivery.status)),
+        );
+        await settle();
+      }
+    };
+    const inReview = (text: string) => reviews().some((prompt) => prompt.includes(text));
+
+    await askChannel("open-channel", false);
+    await waitFor("the review of the channel requests", () => inReview("open-channel request 3."));
+    await askChannel("isolated-channel", true);
+    await pause();
+    assert.ok(!inReview("isolated-channel request"), "An isolated channel gets no review.");
+
+    for (let index = 1; index <= 3; index += 1) {
+      await send(
+        asker.id,
+        calls({
+          tool: "send_message",
+          arguments: { recipientAgentIds: [member.id], text: `teammate request ${index}.` },
+        }),
+      );
+      await waitFor(`teammate request ${index} to end`, () =>
+        service.listQueue(member.id).deliveries.every((delivery) => ended(delivery.status)),
+      );
+      await settle();
+    }
+    await waitFor("the review of the teammate requests", () => inReview("teammate request 3."));
+    return { reviews: reviews().length };
+  });
   report.passed = true;
 } catch (error) {
   report.error = error instanceof Error ? (error.stack ?? error.message) : String(error);

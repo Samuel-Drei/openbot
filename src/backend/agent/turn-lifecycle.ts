@@ -4317,10 +4317,10 @@ export class TurnLifecycle {
           );
       } else this.#promptSuggestions.withdraw(threadId, turnId);
       if (proposed?.kind === "check") this.#hooks.emitRuntimeSnapshot();
-      if (!channelTurn && !routineRun) {
+      if (!routineRun) {
         const counts = outcome === "completed" && !quiet && !continuation && !includesRoutine;
         const memoryCommitted = memoryChanges.some((change) => change.action !== "notChanged");
-        const sideThreadId = taskTurn ? snapshot.threadId : null;
+        const sideThreadId = taskTurn || channelTurn ? snapshot.threadId : null;
         yield* this.#hooks.conversationTurnEnded(agentId, sideThreadId, counts, memoryCommitted);
       }
       if (shouldCompact) yield* this.#compaction.request(agentId, threadId);

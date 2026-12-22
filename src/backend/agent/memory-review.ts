@@ -373,7 +373,7 @@ export class MemoryReview {
       conversation.turns = 0;
       const excerpt = reviewExcerpt(messages, conversation.cursor);
       this.#moveCursor(conversation, messages);
-      if (!excerpt.some((message) => message.author === "user")) return yield* this.#saveCursor(conversation);
+      if (!excerpt.some((message) => isRequest(message, agentId))) return yield* this.#saveCursor(conversation);
       const agent = options.listAgents().find((candidate) => candidate.id === agentId);
       if (!agent || options.stopping()) return;
       const memoryEnabled = agentOpenBotMemoryActive(agent);
@@ -669,6 +669,10 @@ const REVIEW_TURN_PREFIX = "memory-review-";
 
 function isReviewTurn(turnId: string | undefined): boolean {
   return turnId?.startsWith(REVIEW_TURN_PREFIX) === true;
+}
+
+function isRequest(message: ConversationMessage, agentId: string): boolean {
+  return message.author === "user" || (message.senderAgentId !== undefined && message.senderAgentId !== agentId);
 }
 
 function reviewExcerpt(messages: readonly ConversationMessage[], cursor: string | null) {

@@ -2640,7 +2640,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reminderFailed: (ref) => this.followUps.reminderFailed(ref),
         forgetRoutineSource: (sessionId) => this.#threads.forgetRoutineSource(sessionId),
         conversationTurnEnded: (agentId, sideThreadId, counts, memoryCommitted) =>
-          this.#memoryReview.turnEnded(agentId, sideThreadId, counts, memoryCommitted),
+          this.#isolatedChannelThread(sideThreadId)
+            ? Effect.void
+            : this.#memoryReview.turnEnded(agentId, sideThreadId, counts, memoryCommitted),
         turnStopped: (agentId, taskId, turnId) =>
           this.#stoppedTurn(agentId, taskId) === turnId ||
           (taskId === null && this.#requestedNewChats.get(agentId)?.by === "self"),
@@ -5997,6 +5999,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       });
       return { result: undefined, snapshot };
     });
+  }
+
+  #isolatedChannelThread(threadId: string | null): boolean {
+    const channelId = this.#conversation.channelForThread(threadId);
+    return (
+      channelId !== null &&
+      this.channels.store.exists(channelId) &&
+      this.channels.store.get(channelId).isolated === true
+    );
   }
 
   #appendSideThreadSystemMessage(
