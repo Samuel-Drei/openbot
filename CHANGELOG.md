@@ -6,6 +6,17 @@ All notable changes to OpenBot will be documented here. The project follows
 
 ## [Unreleased]
 
+## [0.95.2] - 2026-12-23
+
+### Added
+
+- Gemini Web usage limits now show when the Gemini custom provider runs on Pi.
+
+### Fixed
+
+- A choice block that Gemini writes in a reply now shows as a numbered list in the chat on desktop and
+  web. Before, the chat showed the raw tags. Reply with the number or the text of your choice.
+
 ## [0.95.1] - 2026-12-22
 
 ### Added

@@ -726,6 +726,16 @@ function piClient(
   const history = context.history?.(provider);
   return new PiAgentClient(cli, {
     requestTimeoutMs: timeout,
+    ...(provider === "pi"
+      ? {
+          readRateLimits: (model: string | null) => {
+            const endpoint = geminiUsageEndpoint(customProvidersOn(context.customProviders, "pi")(), model);
+            return endpoint
+              ? readGeminiProxyUsage({ baseUrl: endpoint.baseUrl, apiKey: endpoint.apiKey })
+              : Effect.succeed({ rateLimits: null, rateLimitsByLimitId: null });
+          },
+        }
+      : {}),
     ...(confinement
       ? {
           confine: (target) => {

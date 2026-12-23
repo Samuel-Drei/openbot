@@ -1302,21 +1302,23 @@ export class ProviderRuntime implements ProviderPort {
         Effect.gen({ self: this }, function* () {
           const forgets = this.#usageForgets.get(provider) ?? 0;
           let usage: AccountUsage;
-          if (provider === "opencode") {
-            const gemini = geminiUsageEndpoint(customProvidersOn(this.#credentials.customProviders, "opencode")());
-            const geminiUsage = gemini
-              ? normalizeAccountUsage(
-                  yield* readGeminiProxyUsage({ baseUrl: gemini.baseUrl, apiKey: gemini.apiKey }).pipe(deadline),
-                )
-              : null;
-            usage = geminiUsage?.limits.length
-              ? geminiUsage
-              : normalizeAccountUsage(
-                  yield* readOpenCodeGoUsage(this.#credentials.apiKey("opencode")).pipe(
-                    toProviderOperationFailed,
-                    deadline,
-                  ),
-                );
+          const gemini = isCustomProviderHarness(provider)
+            ? geminiUsageEndpoint(customProvidersOn(this.#credentials.customProviders, provider)())
+            : undefined;
+          const geminiUsage = gemini
+            ? normalizeAccountUsage(
+                yield* readGeminiProxyUsage({ baseUrl: gemini.baseUrl, apiKey: gemini.apiKey }).pipe(deadline),
+              )
+            : null;
+          if (geminiUsage?.limits.length) {
+            usage = geminiUsage;
+          } else if (provider === "opencode") {
+            usage = normalizeAccountUsage(
+              yield* readOpenCodeGoUsage(this.#credentials.apiKey("opencode")).pipe(
+                toProviderOperationFailed,
+                deadline,
+              ),
+            );
           } else if (provider === "cursor") {
             usage = normalizeAccountUsage(yield* readCursorUsage().pipe(toProviderOperationFailed, deadline));
           } else if (provider === "kimi") {

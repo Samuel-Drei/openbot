@@ -55,6 +55,7 @@ import {
   StopIcon,
 } from "./ConversationIcons";
 import { createSmoothHeightResize } from "./createSmoothHeightResize";
+import { readableElicitations } from "./elicitations";
 import { messageFileReferences } from "./FileReference";
 import { ImageGeneration } from "./ImageGeneration";
 import {
@@ -720,7 +721,7 @@ export function MessageBody(props: {
                 data-selection-message-id={props.message.streaming !== true ? props.message.id : undefined}
               >
                 <MarkdownMessageText
-                  body={shownText()}
+                  body={props.message.author === "agent" ? readableElicitations(shownText()) : shownText()}
                   agentReply={props.message.author === "agent"}
                   agents={props.agents}
                   skills={props.skills}

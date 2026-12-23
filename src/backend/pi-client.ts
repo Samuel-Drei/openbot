@@ -64,6 +64,7 @@ import { piMessageItems, piPrompt, piShellCommand, piText } from "./pi-messages"
 import { PI_REQUEST_TIMEOUT_MS, PiProcessClosedError, PiRpc } from "./pi-rpc";
 import { piWindowsShellArguments } from "./pi-windows-shell";
 import { piAgentDirectory, type SpawnTarget } from "./process-confinement";
+import type { AccountRateLimitsReadResult } from "./protocol";
 import {
   type AppServerNotification,
   type AppServerRequest,
@@ -229,6 +230,7 @@ export interface PiProviderOptions {
   customEndpoints?: CustomProviderSource;
   providerStateDirectory?: string;
   profileGeneration?: boolean;
+  readRateLimits?: (model: string | null) => Effect.Effect<AccountRateLimitsReadResult>;
   mcpServers?: McpServerSource;
   reportMcpDrops?: McpDropReporter;
   mcpToolRuntimes?: McpToolRuntimeSource;
@@ -520,7 +522,9 @@ export class PiAgentClient extends EventEmitter<ClientEvents> implements AgentCl
         response = {};
         break;
       case "account/rateLimits/read":
-        response = { rateLimits: null, rateLimitsByLimitId: null };
+        response = this.options.readRateLimits
+          ? yield* this.options.readRateLimits(isRecord(params) && isString(params.model) ? params.model : null)
+          : { rateLimits: null, rateLimitsByLimitId: null };
         break;
       case "plugin/list":
         response = { marketplaces: [] };
