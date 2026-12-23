@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from .auth import require_api_key
+from .elicitations import held_from
 from .generation import (
     GenerationResult,
     ToolContext,
@@ -226,9 +227,10 @@ async def _chat_stream(
             text = running.text or ""
             if not holding and _looks_like_tool_call_start(text):
                 holding = True
-            if not holding and len(text) > emitted:
-                yield frame({"content": text[emitted:]}, None)
-                emitted = len(text)
+            visible_end = held_from(text)
+            if not holding and visible_end > emitted:
+                yield frame({"content": text[emitted:visible_end]}, None)
+                emitted = visible_end
         if session is not None and warm_mgr is not None:
             warm_mgr.touch(session)
     except ModelNotAvailable as exc:

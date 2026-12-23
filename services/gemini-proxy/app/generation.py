@@ -21,6 +21,7 @@ from .errors import UpstreamError, classify_upstream
 from .gemini_service import GeminiService
 from .media import OutputImage, PreparedInputImages, encode_output_images
 from .model_selection import ModelNotAvailable, ResolvedModel, available_model_names, resolve
+from .elicitations import elicitation_call
 from .tools import ParsedToolCall, ToolChoice, ToolSpec, build_tool_instructions, parse_tool_calls
 from .translation import PromptBundle
 
@@ -112,6 +113,10 @@ def _prompt_with_tools(bundle: PromptBundle, tools: ToolContext | None) -> str:
 def _finalise_tools(result: GenerationResult, tools: ToolContext | None) -> GenerationResult:
     if tools and tools.active:
         calls, visible = parse_tool_calls(result.text)
+        if not calls and tools.choice.mode != "none":
+            asked = elicitation_call(result.text or "", tools.specs)
+            if asked:
+                calls, visible = [asked[0]], asked[1]
         result.tool_calls = calls
         if calls:
             result.text = visible
